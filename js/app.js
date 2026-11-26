@@ -1,13 +1,26 @@
 // =============================================================
-// app.js — todo o JavaScript do SenseWay
-//   1. Dados: única porta de entrada (mock em JSON ou API real)
-//   2. Ajudantes de tela
-//   3. Cabeçalho e rodapé (iguais em todas as telas)
-//   4. Telas: cada HTML diz qual é em <body data-pagina="...">
+// app.js — todo o JavaScript do SenseWay, organizado por função.
+// Cada seção junta os dados e a tela daquela função.
+//
+//   1. Base         configuração, leitura do banco, chamadas à API e memória da aba
+//   2. Segurança    proteção contra XSS, validações, sessão e proteção das páginas
+//   3. Interface    ícones, formatos, formulários, troca de telas, cabeçalho, rodapé e animações
+//   4. Termo (LGPD) texto do termo, aceite obrigatório e registro do consentimento
+//   5. Acesso       entrar, criar conta, nova senha e sair
+//   6. Locais       lista, busca, detalhe, favoritos e mensagem para a empresa
+//   7. Avaliações   enviar e listar avaliações
+//   8. Perfil       dados pessoais, tutelados, preferências e exclusão da conta
+//   9. Empresa      acesso da empresa, meus locais e cadastro de local
+//  10. Mensagens    conversas com os usuários e respostas da empresa
+//  11. Início       monta a página e roda a tela certa
 //
 // Segurança: tudo no navegador pode ser visto pelo F12. Senha nunca
 // é guardada nem conferida aqui (quem confere é o back-end) e todo
 // texto do banco só vira HTML passando por esc() ou textContent (XSS).
+// =============================================================
+
+// =============================================================
+// 1. BASE: configuração, leitura do banco, chamadas à API e memória da aba
 // =============================================================
 
 const CONFIG = {
@@ -16,8 +29,11 @@ const CONFIG = {
 };
 
 const RAIZ = new URL('../', import.meta.url);
+
 const MOCK = CONFIG.modo === 'mock';
+
 const CHAVE_MEMORIA = 'senseway-mock';
+
 const IMAGEM_PADRAO = 'data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#ece9f5"/>' +
   '<g fill="none" stroke="#a294c9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">' +
@@ -26,15 +42,13 @@ const IMAGEM_PADRAO = 'data:image/svg+xml,' + encodeURIComponent(
 );
 
 const rota = (caminho) => new URL(caminho, RAIZ).href;
+
 const $ = (seletor, raiz = document) => raiz.querySelector(seletor);
 
-// =============================================================
-// 1. DADOS
-// Modo 'mock': lê data/banco.json e guarda as alterações na
-// sessionStorage (somem ao fechar a aba). Modo 'api': back-end real.
-// =============================================================
-
+// Modo 'mock': lê data/banco.json e guarda as alterações na sessionStorage
+// (somem ao fechar a aba). Modo 'api': chama o back-end real.
 let bancoCarregado;
+
 async function banco() {
   bancoCarregado ??= fetch(rota('data/banco.json')).then((resposta) => {
     if (!resposta.ok) throw new Error('Não foi possível carregar os dados.');
@@ -88,9 +102,28 @@ function apagarMemoria() {
 }
 
 const proximoId = (lista) => lista.reduce((maior, item) => Math.max(maior, item.id), 0) + 1;
+
 const agoraIso = () => new Date().toISOString().slice(0, 19);
 
-// ---------- Validações (conforto do usuário; o back-end valida de novo) ----------
+const parametro = (nome) => new URLSearchParams(location.search).get(nome);
+
+const ir = (pagina) => { location.href = pagina; };
+
+// Cada página diz qual tela é em <body data-pagina="...">; o código de cada uma
+// fica na seção da sua função, em Object.assign(TELAS, { ... }).
+const TELAS = {};
+
+// =============================================================
+// 2. SEGURANÇA: proteção contra XSS, validações, sessão e proteção das páginas
+// =============================================================
+
+// Escapa texto antes de virar HTML (proteção contra XSS). SEMPRE use com dados.
+function esc(texto) {
+  const trocas = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(texto ?? '').replace(/[&<>"']/g, (c) => trocas[c]);
+}
+
+// Validações: conforto do usuário; o back-end valida de novo.
 const LIMITES = { nome: 120, email: 254, senha: 128, texto: 2000 };
 
 function exigir(valor, mensagem, limite = LIMITES.texto) {
@@ -112,12 +145,12 @@ function validarSenha(senha) {
 
 // Fotos: só JPG, PNG ou WEBP de até 5 MB
 const FOTO = { tipos: ['image/jpeg', 'image/png', 'image/webp'], tamanhoMaximo: 5 * 1024 * 1024 };
+
 function validarImagem(arquivo) {
   if (!FOTO.tipos.includes(arquivo.type)) throw new Error('Envie uma foto JPG, PNG ou WEBP.');
   if (arquivo.size > FOTO.tamanhoMaximo) throw new Error('A foto pode ter no máximo 5 MB.');
 }
 
-// ---------- Sessão ----------
 // No mock a sessão expira após 30 min sem uso. No back-end real, quem manda
 // é o cookie de sessão; o 401 de chamarApi() leva de volta para o login.
 const SESSAO_MINUTOS = 30;
@@ -151,268 +184,35 @@ function destinoSeguro(valor) {
   return rota(valor);
 }
 
-// ---------- Termo de aceite (LGPD) ----------
-async function buscarTermo() {
-  if (!MOCK) return chamarApi('/termos/atual');
-  return (await banco()).termo;
-}
+// Páginas da área do usuário e da empresa exigem login
+const TIPO_DA_AREA = { usuario: 'usuario', empresa: 'empresa' }[document.body.dataset.area];
 
-// Exige a caixa marcada e devolve o registro do aceite (versão, data e hora)
-async function registroDeAceite(aceiteTermos) {
-  if (aceiteTermos !== 'sim') {
-    throw new Error('Para criar a conta, leia o termo e marque que concorda com o tratamento dos seus dados.');
+function protegerPagina() {
+  if (!MOCK || !TIPO_DA_AREA) return true; // no modo 'api', o servidor responde 401 e chamarApi() redireciona
+  if (sessaoValida(TIPO_DA_AREA)) {
+    renovarSessao();
+    return true;
   }
-  return { termoVersao: (await buscarTermo()).versao, aceitoEm: new Date().toISOString() }; // data e hora em UTC, para comprovação
+  const expirou = memoria().sessao?.tipo === TIPO_DA_AREA;
+  irParaLogin(TIPO_DA_AREA, expirou);
+  return false;
 }
 
-function guardarConsentimento(quem, id, consentimento) {
-  alterarMemoria((m) => { m.consentimentos = [...(m.consentimentos || []), { quem, id, ...consentimento }]; });
-}
-
-// Junta os registros do JSON com os criados/editados na sessão
-async function todosLocais() {
-  const alterados = memoria().locais || [];
-  const locais = (await banco()).locais.map((l) => alterados.find((a) => a.id === l.id) || l);
-  alterados.forEach((a) => { if (!locais.some((l) => l.id === a.id)) locais.push(a); });
-  return locais;
-}
-
-// ---------- Locais ----------
-async function listarLocais() {
-  if (!MOCK) return chamarApi('/locais');
-  return (await todosLocais()).filter((l) => l.publicado);
-}
-
-async function buscarLocal(id) {
-  if (!/^\d+$/.test(String(id))) throw new Error('Local não encontrado.');
-  if (!MOCK) return chamarApi(`/locais/${encodeURIComponent(id)}`);
-  const local = (await todosLocais()).find((l) => l.id === Number(id));
-  if (!local) throw new Error('Local não encontrado.');
-  return local;
-}
-
-// ---------- Sessão e perfil do usuário ----------
-async function login(email, senha) {
-  validarEmail(email);
-  exigir(senha, 'Informe a senha.', LIMITES.senha);
-  if (!MOCK) return chamarApi('/auth/login', { metodo: 'POST', corpo: { email, senha } });
-  // Mock aceita qualquer login. No back-end, a senha é conferida com hash.
-  iniciarSessao('usuario', (await banco()).usuario.id);
-}
-
-async function cadastrarUsuario({ confirmarSenha, aceiteTermos, ...dados }) {
-  exigir(dados.nome, 'Informe o nome.', LIMITES.nome);
-  validarEmail(dados.email);
-  validarSenha(dados.senha);
-  if (dados.senha !== confirmarSenha) throw new Error('As senhas não conferem.');
-  const consentimento = await registroDeAceite(aceiteTermos);
-  const corpo = { ...dados, consentimento };
-  if (!MOCK) return chamarApi('/usuarios', { metodo: 'POST', corpo });
-  const { senha, ...perfil } = corpo; // a senha nunca é guardada no navegador
-  const id = (await banco()).usuario.id;
-  alterarMemoria((m) => { m.usuario = { ...m.usuario, ...perfil, tutor: perfil.tutor === 'sim' }; });
-  guardarConsentimento('usuario', id, consentimento);
-  iniciarSessao('usuario', id);
-}
-
-async function redefinirSenha({ email, novaSenha, confirmarSenha }) {
-  validarEmail(email);
-  validarSenha(novaSenha);
-  if (novaSenha !== confirmarSenha) throw new Error('As senhas não conferem.');
-  if (!MOCK) return chamarApi('/auth/nova-senha', { metodo: 'POST', corpo: { email, novaSenha } });
-}
-
-// Sair apaga tudo o que ficou na aba (protege quem usa computador compartilhado)
-async function sair() {
-  if (!MOCK) await chamarApi('/auth/logout', { metodo: 'POST' });
-  apagarMemoria();
-}
-
-// Direito do titular (LGPD): revogar o consentimento e excluir a conta
-async function excluirConta() {
-  if (!MOCK) await chamarApi('/usuarios/me', { metodo: 'DELETE' });
-  apagarMemoria();
-}
-
-async function buscarUsuario() {
-  if (!MOCK) return chamarApi('/usuarios/me');
-  return { ...(await banco()).usuario, ...memoria().usuario };
-}
-
-async function atualizarUsuario(dados) {
-  exigir(dados.nome, 'Informe o nome.', LIMITES.nome);
-  validarEmail(dados.email);
-  const corpo = { ...dados, tutor: dados.tutor === 'sim' };
-  if (!MOCK) return chamarApi('/usuarios/me', { metodo: 'PUT', corpo });
-  alterarMemoria((m) => { m.usuario = { ...m.usuario, ...corpo }; });
-}
-
-async function adicionarTutelado(nome) {
-  exigir(nome, 'Informe o nome do tutelado.', LIMITES.nome);
-  if (!MOCK) return chamarApi('/usuarios/me/tutelados', { metodo: 'POST', corpo: { nome } });
-  const tutelados = (await buscarUsuario()).tutelados || [];
-  const novo = { id: proximoId(tutelados), nome: nome.trim(), preferencias: {} };
-  alterarMemoria((m) => { m.usuario = { ...m.usuario, tutor: true, tutelados: [...tutelados, novo] }; });
-  return novo;
-}
-
-// ---------- Questionário (tuteladoId vazio = o próprio usuário) ----------
-async function listarPerguntas() {
-  if (!MOCK) return chamarApi('/questionario');
-  return (await banco()).questionario;
-}
-
-async function salvarQuestionario(respostas, tuteladoId) {
-  // Só aceita as perguntas do banco, com resposta "sim" ou "nao"
-  const ids = (await listarPerguntas()).map((p) => p.id);
-  const limpas = Object.fromEntries(Object.entries(respostas).filter(([k, v]) => ids.includes(k) && ['sim', 'nao'].includes(v)));
-  if (!MOCK) {
-    const caminho = tuteladoId
-      ? `/usuarios/me/tutelados/${encodeURIComponent(tuteladoId)}/preferencias`
-      : '/usuarios/me/preferencias';
-    return chamarApi(caminho, { metodo: 'PUT', corpo: limpas });
-  }
-  const usuario = await buscarUsuario();
-  alterarMemoria((m) => {
-    m.usuario = tuteladoId
-      ? { ...m.usuario, tutelados: (usuario.tutelados || []).map((t) => (t.id === Number(tuteladoId) ? { ...t, preferencias: limpas } : t)) }
-      : { ...m.usuario, preferencias: limpas };
-  });
-}
-
-// ---------- Favoritos ----------
-async function listarIdsFavoritos() {
-  if (!MOCK) return chamarApi('/usuarios/me/favoritos/ids');
-  return memoria().favoritos || (await banco()).favoritos;
-}
-
-async function listarLocaisFavoritos() {
-  if (!MOCK) return chamarApi('/usuarios/me/favoritos');
-  const [ids, locais] = await Promise.all([listarIdsFavoritos(), listarLocais()]);
-  return locais.filter((l) => ids.includes(l.id));
-}
-
-// Liga/desliga o favorito. Devolve true se ficou favoritado.
-async function alternarFavorito(localId) {
-  const id = Number(localId);
-  if (!MOCK) return (await chamarApi(`/usuarios/me/favoritos/${id}`, { metodo: 'POST' })).favorito;
-  const ids = await listarIdsFavoritos();
-  const favoritado = !ids.includes(id);
-  alterarMemoria((m) => { m.favoritos = favoritado ? [...ids, id] : ids.filter((i) => i !== id); });
-  return favoritado;
-}
-
-// ---------- Avaliações e mensagens do usuário ----------
-async function listarAvaliacoes() {
-  if (!MOCK) return chamarApi('/usuarios/me/avaliacoes');
-  return [...(memoria().avaliacoes || []), ...(await banco()).avaliacoes];
-}
-
-async function enviarAvaliacao(dados) {
-  if (!dados.localId) throw new Error('Escolha o local.');
-  exigir(dados.experiencia, 'Conte como foi a sua experiência.');
-  exigir(dados.nome, 'Informe seu nome.', LIMITES.nome);
-  const nota = Number(dados.nota);
-  if (!Number.isInteger(nota) || nota < 1 || nota > 5) throw new Error('Escolha uma nota de 1 a 5.');
-  const corpo = {
-    localId: Number(dados.localId),
-    nome: dados.nome.trim(),
-    experiencia: dados.experiencia.trim(),
-    acessivel: dados.acessivel === 'sim',
-    muitoRuido: dados.muitoRuido === 'sim',
-    nota
-  };
-  if (!MOCK) return chamarApi('/avaliacoes', { metodo: 'POST', corpo });
-  const nova = { id: proximoId(await listarAvaliacoes()), usuarioId: 1, ...corpo, data: agoraIso().slice(0, 10) };
-  alterarMemoria((m) => { m.avaliacoes = [nova, ...(m.avaliacoes || [])]; });
-}
-
-async function enviarMensagem(localId, texto) {
-  exigir(texto, 'Escreva a sua mensagem.');
-  const corpo = { localId: Number(localId), texto: texto.trim() };
-  if (!MOCK) return chamarApi('/mensagens', { metodo: 'POST', corpo });
-}
-
-// ---------- Área da empresa ----------
-async function loginEmpresa(email, senha) {
-  validarEmail(email);
-  exigir(senha, 'Informe a senha.', LIMITES.senha);
-  if (!MOCK) return chamarApi('/empresas/login', { metodo: 'POST', corpo: { email, senha } });
-  iniciarSessao('empresa', (await banco()).empresa.id);
-}
-
-async function cadastrarEmpresa({ aceiteTermos, ...dados }) {
-  exigir(dados.nome, 'Informe o nome do local.', LIMITES.nome);
-  validarEmail(dados.email);
-  validarSenha(dados.senha);
-  const consentimento = await registroDeAceite(aceiteTermos);
-  const corpo = { ...dados, consentimento };
-  if (!MOCK) return chamarApi('/empresas', { metodo: 'POST', corpo });
-  const { senha, ...perfil } = corpo;
-  const id = (await banco()).empresa.id;
-  alterarMemoria((m) => { m.empresa = { ...m.empresa, ...perfil }; });
-  guardarConsentimento('empresa', id, consentimento);
-  iniciarSessao('empresa', id);
-}
-
-async function buscarEmpresa() {
-  if (!MOCK) return chamarApi('/empresas/me');
-  return { ...(await banco()).empresa, ...memoria().empresa };
-}
-
-async function listarLocaisDaEmpresa() {
-  if (!MOCK) return chamarApi('/empresas/me/locais');
-  const [empresa, locais] = await Promise.all([buscarEmpresa(), todosLocais()]);
-  return locais.filter((l) => l.empresaId === empresa.id);
-}
-
-// Cria (sem id) ou atualiza (com id). A foto vai por FormData no back-end real.
-async function salvarLocal(dados) {
-  exigir(dados.nome, 'Informe o nome do local.', LIMITES.nome);
-  exigir(dados.cidade, 'Informe a cidade.', LIMITES.nome);
-  exigir(dados.descricao, 'Descreva o local.');
-  const corpo = {
-    nome: dados.nome.trim(),
-    categoria: dados.categoria,
-    cidade: dados.cidade.trim(),
-    descricao: dados.descricao.trim(),
-    resumo: dados.descricao.trim().slice(0, 140),
-    recursos: dados.recursos || []
-  };
-  if (!MOCK) {
-    return dados.id
-      ? chamarApi(`/locais/${encodeURIComponent(dados.id)}`, { metodo: 'PUT', corpo })
-      : chamarApi('/locais', { metodo: 'POST', corpo });
-  }
-  const [empresa, todos] = await Promise.all([buscarEmpresa(), todosLocais()]);
-  const existente = todos.find((l) => l.id === Number(dados.id));
-  // Uma empresa só edita os próprios locais (o back-end confere de novo)
-  if (existente && existente.empresaId !== empresa.id) throw new Error('Você só pode editar os locais da sua empresa.');
-  const local = { ...(existente || { id: proximoId(todos), foto: null }), ...corpo, empresaId: empresa.id, publicado: true };
-  alterarMemoria((m) => { m.locais = [...(m.locais || []).filter((l) => l.id !== local.id), local]; });
-}
-
-async function listarConversas() {
-  if (!MOCK) return chamarApi('/empresas/me/conversas');
-  const respostas = memoria().respostas || {};
-  return (await banco()).conversas.map((c) => ({ ...c, mensagens: [...c.mensagens, ...(respostas[c.id] || [])] }));
-}
-
-async function responderConversa(conversaId, texto) {
-  exigir(texto, 'Escreva a resposta.');
-  if (!MOCK) {
-    return chamarApi(`/conversas/${encodeURIComponent(conversaId)}/mensagens`, { metodo: 'POST', corpo: { texto } });
-  }
-  const mensagem = { autor: 'empresa', texto: texto.trim(), dataHora: agoraIso() };
-  alterarMemoria((m) => {
-    m.respostas ??= {};
-    m.respostas[conversaId] = [...(m.respostas[conversaId] || []), mensagem];
-  });
-  return mensagem;
+// Renova a sessão enquanto a pessoa usa a página e encerra após 30 min parada
+function vigiarSessao() {
+  if (!MOCK || !TIPO_DA_AREA) return;
+  let ultimaRenovacao = Date.now();
+  ['click', 'keydown', 'scroll'].forEach((evento) => addEventListener(evento, () => {
+    if (Date.now() - ultimaRenovacao > 60000) {
+      ultimaRenovacao = Date.now();
+      renovarSessao();
+    }
+  }, { passive: true }));
+  setInterval(() => { if (!sessaoValida(TIPO_DA_AREA)) irParaLogin(TIPO_DA_AREA, true); }, 30000);
 }
 
 // =============================================================
-// 2. AJUDANTES DE TELA
+// 3. INTERFACE: ícones, formatos, formulários, troca de telas, cabeçalho, rodapé e animações
 // =============================================================
 
 const ICONES = {
@@ -445,15 +245,6 @@ function desenharIcones(raiz = document) {
   raiz.querySelectorAll('[data-icone]').forEach((el) => { el.innerHTML = icone(el.dataset.icone); });
 }
 
-// Escapa texto antes de virar HTML (proteção contra XSS). SEMPRE use com dados.
-function esc(texto) {
-  const trocas = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  return String(texto ?? '').replace(/[&<>"']/g, (c) => trocas[c]);
-}
-
-const parametro = (nome) => new URLSearchParams(location.search).get(nome);
-const ir = (pagina) => { location.href = pagina; };
-
 function caminhoImagem(caminho) {
   if (!caminho) return IMAGEM_PADRAO;
   return /^(https?:|data:|blob:)/.test(caminho) ? caminho : rota(caminho);
@@ -469,7 +260,9 @@ function formatarData(iso) {
 }
 
 const formatarHora = (iso) => (iso ? iso.slice(11, 16) : '');
+
 const MESES = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
+
 const formatarDataCurta = (iso) => `${iso.slice(8, 10)} ${MESES[Number(iso.slice(5, 7)) - 1]}`;
 
 const selos = (recursos) => recursos.map((r) => `<span class="selo">${esc(r)}</span>`).join('');
@@ -503,32 +296,6 @@ function marcarRadio(form, nome, valor) {
   if (opcao) opcao.checked = true;
 }
 
-// Botão de favorito (coração), com ou sem texto
-function botaoFavorito(localId, favoritado, comTexto = false) {
-  const rotulo = favoritado ? 'Remover dos favoritos' : 'Salvar nos favoritos';
-  return comTexto
-    ? `<button type="button" class="btn-pilula" data-favorito="${esc(localId)}" aria-pressed="${favoritado}">${icone('coracao')}<span>${favoritado ? 'Favorito salvo' : 'Salvar favorito'}</span></button>`
-    : `<button type="button" class="btn-icone" data-favorito="${esc(localId)}" aria-pressed="${favoritado}" aria-label="${rotulo}" title="${rotulo}">${icone('coracao')}</button>`;
-}
-
-// Um único "ouvinte" para todos os corações dentro de `area`
-function ligarFavoritos(area, aoMudar) {
-  area.addEventListener('click', async (evento) => {
-    const botao = evento.target.closest('[data-favorito]');
-    if (!botao) return;
-    const favoritado = await alternarFavorito(botao.dataset.favorito);
-    const rotulo = favoritado ? 'Remover dos favoritos' : 'Salvar nos favoritos';
-    botao.setAttribute('aria-pressed', String(favoritado));
-    const texto = $('span', botao);
-    if (texto) texto.textContent = favoritado ? 'Favorito salvo' : 'Salvar favorito';
-    else { botao.setAttribute('aria-label', rotulo); botao.title = rotulo; }
-    botao.classList.remove('batida');
-    void botao.offsetWidth; // reinicia a animação do pulso
-    botao.classList.add('batida');
-    aoMudar?.(Number(botao.dataset.favorito), favoritado);
-  });
-}
-
 // Várias telas na mesma página, trocadas pelo # do endereço (ex.: acesso.html#cadastro).
 // Cada <div data-modo="..." data-titulo="..."> é uma tela; a primeira é a padrão.
 function alternarModos(aoMudar) {
@@ -554,38 +321,6 @@ function alternarModos(aoMudar) {
   };
   addEventListener('hashchange', () => mostrar(false));
   mostrar(true);
-}
-
-// =============================================================
-// 3. CABEÇALHO, RODAPÉ, SEGURANÇA E COMPORTAMENTOS GERAIS
-// <body data-area="publico|usuario|empresa|empresa-acesso" data-nav="...">
-// =============================================================
-
-// Páginas da área do usuário e da empresa exigem login
-const TIPO_DA_AREA = { usuario: 'usuario', empresa: 'empresa' }[document.body.dataset.area];
-
-function protegerPagina() {
-  if (!MOCK || !TIPO_DA_AREA) return true; // no modo 'api', o servidor responde 401 e chamarApi() redireciona
-  if (sessaoValida(TIPO_DA_AREA)) {
-    renovarSessao();
-    return true;
-  }
-  const expirou = memoria().sessao?.tipo === TIPO_DA_AREA;
-  irParaLogin(TIPO_DA_AREA, expirou);
-  return false;
-}
-
-// Renova a sessão enquanto a pessoa usa a página e encerra após 30 min parada
-function vigiarSessao() {
-  if (!MOCK || !TIPO_DA_AREA) return;
-  let ultimaRenovacao = Date.now();
-  ['click', 'keydown', 'scroll'].forEach((evento) => addEventListener(evento, () => {
-    if (Date.now() - ultimaRenovacao > 60000) {
-      ultimaRenovacao = Date.now();
-      renovarSessao();
-    }
-  }, { passive: true }));
-  setInterval(() => { if (!sessaoValida(TIPO_DA_AREA)) irParaLogin(TIPO_DA_AREA, true); }, 30000);
 }
 
 function montarLayout() {
@@ -663,27 +398,6 @@ function montarLayout() {
       document.querySelectorAll('[data-empresa-iniciais]').forEach((el) => { el.textContent = iniciais(empresa.nome); });
     }).catch(() => {});
   }
-}
-
-// Texto do termo vindo do banco, sempre escapado
-const termoHtml = (t) => `
-  <h2 class="termo-titulo">${esc(t.titulo)}</h2>
-  <p class="termo-versao">Versão ${esc(t.versao)} · atualizado em ${esc(formatarData(t.atualizadoEm))}</p>
-  <p>${esc(t.introducao)}</p>
-  ${t.secoes.map((s) => `
-    <h3>${esc(s.titulo)}</h3>
-    ${s.texto ? `<p>${esc(s.texto)}</p>` : ''}
-    <ul>${s.itens.map((i) => `<li>${i.destaque ? `<strong>${esc(i.destaque)}</strong> ` : ''}${esc(i.texto)}</li>`).join('')}</ul>`).join('')}`;
-
-function mostrarTermo() {
-  const alvos = document.querySelectorAll('[data-termo]');
-  if (!alvos.length) return;
-  buscarTermo().then((termo) => {
-    alvos.forEach((el) => { el.innerHTML = termoHtml(termo); });
-    document.querySelectorAll('[data-termo-aceite]').forEach((el) => { el.textContent = termo.aceite; });
-  }).catch(() => {
-    alvos.forEach((el) => { el.textContent = 'Não foi possível carregar o termo. Recarregue a página para ler antes de aceitar.'; });
-  });
 }
 
 function ligarComportamentosGerais() {
@@ -789,6 +503,88 @@ function falhou(raiz, erro) {
   console.error(erro);
 }
 
+// =============================================================
+// 4. TERMO (LGPD): texto do termo, aceite obrigatório e registro do consentimento
+// =============================================================
+
+async function buscarTermo() {
+  if (!MOCK) return chamarApi('/termos/atual');
+  return (await banco()).termo;
+}
+
+// Exige a caixa marcada e devolve o registro do aceite (versão, data e hora)
+async function registroDeAceite(aceiteTermos) {
+  if (aceiteTermos !== 'sim') {
+    throw new Error('Para criar a conta, leia o termo e marque que concorda com o tratamento dos seus dados.');
+  }
+  return { termoVersao: (await buscarTermo()).versao, aceitoEm: new Date().toISOString() }; // data e hora em UTC, para comprovação
+}
+
+function guardarConsentimento(quem, id, consentimento) {
+  alterarMemoria((m) => { m.consentimentos = [...(m.consentimentos || []), { quem, id, ...consentimento }]; });
+}
+
+// Texto do termo vindo do banco, sempre escapado
+const termoHtml = (t) => `
+  <h2 class="termo-titulo">${esc(t.titulo)}</h2>
+  <p class="termo-versao">Versão ${esc(t.versao)} · atualizado em ${esc(formatarData(t.atualizadoEm))}</p>
+  <p>${esc(t.introducao)}</p>
+  ${t.secoes.map((s) => `
+    <h3>${esc(s.titulo)}</h3>
+    ${s.texto ? `<p>${esc(s.texto)}</p>` : ''}
+    <ul>${s.itens.map((i) => `<li>${i.destaque ? `<strong>${esc(i.destaque)}</strong> ` : ''}${esc(i.texto)}</li>`).join('')}</ul>`).join('')}`;
+
+function mostrarTermo() {
+  const alvos = document.querySelectorAll('[data-termo]');
+  if (!alvos.length) return;
+  buscarTermo().then((termo) => {
+    alvos.forEach((el) => { el.innerHTML = termoHtml(termo); });
+    document.querySelectorAll('[data-termo-aceite]').forEach((el) => { el.textContent = termo.aceite; });
+  }).catch(() => {
+    alvos.forEach((el) => { el.textContent = 'Não foi possível carregar o termo. Recarregue a página para ler antes de aceitar.'; });
+  });
+}
+
+// =============================================================
+// 5. ACESSO: entrar, criar conta, nova senha e sair
+// =============================================================
+
+async function login(email, senha) {
+  validarEmail(email);
+  exigir(senha, 'Informe a senha.', LIMITES.senha);
+  if (!MOCK) return chamarApi('/auth/login', { metodo: 'POST', corpo: { email, senha } });
+  // Mock aceita qualquer login. No back-end, a senha é conferida com hash.
+  iniciarSessao('usuario', (await banco()).usuario.id);
+}
+
+async function cadastrarUsuario({ confirmarSenha, aceiteTermos, ...dados }) {
+  exigir(dados.nome, 'Informe o nome.', LIMITES.nome);
+  validarEmail(dados.email);
+  validarSenha(dados.senha);
+  if (dados.senha !== confirmarSenha) throw new Error('As senhas não conferem.');
+  const consentimento = await registroDeAceite(aceiteTermos);
+  const corpo = { ...dados, consentimento };
+  if (!MOCK) return chamarApi('/usuarios', { metodo: 'POST', corpo });
+  const { senha, ...perfil } = corpo; // a senha nunca é guardada no navegador
+  const id = (await banco()).usuario.id;
+  alterarMemoria((m) => { m.usuario = { ...m.usuario, ...perfil, tutor: perfil.tutor === 'sim' }; });
+  guardarConsentimento('usuario', id, consentimento);
+  iniciarSessao('usuario', id);
+}
+
+async function redefinirSenha({ email, novaSenha, confirmarSenha }) {
+  validarEmail(email);
+  validarSenha(novaSenha);
+  if (novaSenha !== confirmarSenha) throw new Error('As senhas não conferem.');
+  if (!MOCK) return chamarApi('/auth/nova-senha', { metodo: 'POST', corpo: { email, novaSenha } });
+}
+
+// Sair apaga tudo o que ficou na aba (protege quem usa computador compartilhado)
+async function sair() {
+  if (!MOCK) await chamarApi('/auth/logout', { metodo: 'POST' });
+  apagarMemoria();
+}
+
 // Aviso no login quando a pessoa chegou por uma página protegida
 function avisoDeLogin(form) {
   if (!parametro('voltar')) return;
@@ -797,11 +593,7 @@ function avisoDeLogin(form) {
     : 'Entre na sua conta para continuar.', 'aviso');
 }
 
-// =============================================================
-// 4. TELAS
-// =============================================================
-
-const TELAS = {
+Object.assign(TELAS, {
   // ---------- pages/acesso.html (#entrar | #cadastro | #nova-senha | #termos) ----------
   acesso() {
     alternarModos();
@@ -833,8 +625,88 @@ const TELAS = {
         location.hash = 'entrar';
       }, 1200);
     });
-  },
+  }
+});
 
+// =============================================================
+// 6. LOCAIS: lista, busca, detalhe, favoritos e mensagem para a empresa
+// =============================================================
+
+// Junta os registros do JSON com os criados/editados na sessão
+async function todosLocais() {
+  const alterados = memoria().locais || [];
+  const locais = (await banco()).locais.map((l) => alterados.find((a) => a.id === l.id) || l);
+  alterados.forEach((a) => { if (!locais.some((l) => l.id === a.id)) locais.push(a); });
+  return locais;
+}
+
+async function listarLocais() {
+  if (!MOCK) return chamarApi('/locais');
+  return (await todosLocais()).filter((l) => l.publicado);
+}
+
+async function buscarLocal(id) {
+  if (!/^\d+$/.test(String(id))) throw new Error('Local não encontrado.');
+  if (!MOCK) return chamarApi(`/locais/${encodeURIComponent(id)}`);
+  const local = (await todosLocais()).find((l) => l.id === Number(id));
+  if (!local) throw new Error('Local não encontrado.');
+  return local;
+}
+
+async function listarIdsFavoritos() {
+  if (!MOCK) return chamarApi('/usuarios/me/favoritos/ids');
+  return memoria().favoritos || (await banco()).favoritos;
+}
+
+async function listarLocaisFavoritos() {
+  if (!MOCK) return chamarApi('/usuarios/me/favoritos');
+  const [ids, locais] = await Promise.all([listarIdsFavoritos(), listarLocais()]);
+  return locais.filter((l) => ids.includes(l.id));
+}
+
+// Liga/desliga o favorito. Devolve true se ficou favoritado.
+async function alternarFavorito(localId) {
+  const id = Number(localId);
+  if (!MOCK) return (await chamarApi(`/usuarios/me/favoritos/${id}`, { metodo: 'POST' })).favorito;
+  const ids = await listarIdsFavoritos();
+  const favoritado = !ids.includes(id);
+  alterarMemoria((m) => { m.favoritos = favoritado ? [...ids, id] : ids.filter((i) => i !== id); });
+  return favoritado;
+}
+
+async function enviarMensagem(localId, texto) {
+  exigir(texto, 'Escreva a sua mensagem.');
+  const corpo = { localId: Number(localId), texto: texto.trim() };
+  if (!MOCK) return chamarApi('/mensagens', { metodo: 'POST', corpo });
+}
+
+// Botão de favorito (coração), com ou sem texto
+function botaoFavorito(localId, favoritado, comTexto = false) {
+  const rotulo = favoritado ? 'Remover dos favoritos' : 'Salvar nos favoritos';
+  return comTexto
+    ? `<button type="button" class="btn-pilula" data-favorito="${esc(localId)}" aria-pressed="${favoritado}">${icone('coracao')}<span>${favoritado ? 'Favorito salvo' : 'Salvar favorito'}</span></button>`
+    : `<button type="button" class="btn-icone" data-favorito="${esc(localId)}" aria-pressed="${favoritado}" aria-label="${rotulo}" title="${rotulo}">${icone('coracao')}</button>`;
+}
+
+// Um único "ouvinte" para todos os corações dentro de `area`
+function ligarFavoritos(area, aoMudar) {
+  area.addEventListener('click', async (evento) => {
+    const botao = evento.target.closest('[data-favorito]');
+    if (!botao) return;
+    const favoritado = await alternarFavorito(botao.dataset.favorito);
+    const rotulo = favoritado ? 'Remover dos favoritos' : 'Salvar nos favoritos';
+    botao.setAttribute('aria-pressed', String(favoritado));
+    const texto = $('span', botao);
+    if (texto) texto.textContent = favoritado ? 'Favorito salvo' : 'Salvar favorito';
+    else { botao.setAttribute('aria-label', rotulo); botao.title = rotulo; }
+    botao.classList.remove('batida');
+    void botao.offsetWidth; // reinicia a animação do pulso
+    botao.classList.add('batida');
+    aoMudar?.(Number(botao.dataset.favorito), favoritado);
+  });
+}
+
+Object.assign(TELAS, {
   // ---------- pages/locais.html (#lista | ?id=1#local | #favoritos) ----------
   async locais() {
     const lista = $('#lista-locais');
@@ -942,8 +814,38 @@ const TELAS = {
       form.reset();
       mostrarMensagem(form, 'Mensagem enviada! A empresa vai responder pela sua área de mensagens.', 'sucesso');
     });
-  },
+  }
+});
 
+// =============================================================
+// 7. AVALIAÇÕES: enviar e listar avaliações
+// =============================================================
+
+async function listarAvaliacoes() {
+  if (!MOCK) return chamarApi('/usuarios/me/avaliacoes');
+  return [...(memoria().avaliacoes || []), ...(await banco()).avaliacoes];
+}
+
+async function enviarAvaliacao(dados) {
+  if (!dados.localId) throw new Error('Escolha o local.');
+  exigir(dados.experiencia, 'Conte como foi a sua experiência.');
+  exigir(dados.nome, 'Informe seu nome.', LIMITES.nome);
+  const nota = Number(dados.nota);
+  if (!Number.isInteger(nota) || nota < 1 || nota > 5) throw new Error('Escolha uma nota de 1 a 5.');
+  const corpo = {
+    localId: Number(dados.localId),
+    nome: dados.nome.trim(),
+    experiencia: dados.experiencia.trim(),
+    acessivel: dados.acessivel === 'sim',
+    muitoRuido: dados.muitoRuido === 'sim',
+    nota
+  };
+  if (!MOCK) return chamarApi('/avaliacoes', { metodo: 'POST', corpo });
+  const nova = { id: proximoId(await listarAvaliacoes()), usuarioId: 1, ...corpo, data: agoraIso().slice(0, 10) };
+  alterarMemoria((m) => { m.avaliacoes = [nova, ...(m.avaliacoes || [])]; });
+}
+
+Object.assign(TELAS, {
   // ---------- avaliacoes.html (#lista | #nova; ?local=1 já escolhe o local) ----------
   async avaliacoes() {
     const form = $('#form-avaliacao');
@@ -985,8 +887,66 @@ const TELAS = {
 
     alternarModos();
     await mostrarLista();
-  },
+  }
+});
 
+// =============================================================
+// 8. PERFIL: dados pessoais, tutelados, preferências e exclusão da conta
+// =============================================================
+
+async function buscarUsuario() {
+  if (!MOCK) return chamarApi('/usuarios/me');
+  return { ...(await banco()).usuario, ...memoria().usuario };
+}
+
+async function atualizarUsuario(dados) {
+  exigir(dados.nome, 'Informe o nome.', LIMITES.nome);
+  validarEmail(dados.email);
+  const corpo = { ...dados, tutor: dados.tutor === 'sim' };
+  if (!MOCK) return chamarApi('/usuarios/me', { metodo: 'PUT', corpo });
+  alterarMemoria((m) => { m.usuario = { ...m.usuario, ...corpo }; });
+}
+
+async function adicionarTutelado(nome) {
+  exigir(nome, 'Informe o nome do tutelado.', LIMITES.nome);
+  if (!MOCK) return chamarApi('/usuarios/me/tutelados', { metodo: 'POST', corpo: { nome } });
+  const tutelados = (await buscarUsuario()).tutelados || [];
+  const novo = { id: proximoId(tutelados), nome: nome.trim(), preferencias: {} };
+  alterarMemoria((m) => { m.usuario = { ...m.usuario, tutor: true, tutelados: [...tutelados, novo] }; });
+  return novo;
+}
+
+// Questionário: tuteladoId vazio = respostas do próprio usuário.
+async function listarPerguntas() {
+  if (!MOCK) return chamarApi('/questionario');
+  return (await banco()).questionario;
+}
+
+async function salvarQuestionario(respostas, tuteladoId) {
+  // Só aceita as perguntas do banco, com resposta "sim" ou "nao"
+  const ids = (await listarPerguntas()).map((p) => p.id);
+  const limpas = Object.fromEntries(Object.entries(respostas).filter(([k, v]) => ids.includes(k) && ['sim', 'nao'].includes(v)));
+  if (!MOCK) {
+    const caminho = tuteladoId
+      ? `/usuarios/me/tutelados/${encodeURIComponent(tuteladoId)}/preferencias`
+      : '/usuarios/me/preferencias';
+    return chamarApi(caminho, { metodo: 'PUT', corpo: limpas });
+  }
+  const usuario = await buscarUsuario();
+  alterarMemoria((m) => {
+    m.usuario = tuteladoId
+      ? { ...m.usuario, tutelados: (usuario.tutelados || []).map((t) => (t.id === Number(tuteladoId) ? { ...t, preferencias: limpas } : t)) }
+      : { ...m.usuario, preferencias: limpas };
+  });
+}
+
+// Direito do titular (LGPD): revogar o consentimento e excluir a conta
+async function excluirConta() {
+  if (!MOCK) await chamarApi('/usuarios/me', { metodo: 'DELETE' });
+  apagarMemoria();
+}
+
+Object.assign(TELAS, {
   // ---------- perfil.html (#perfil | #editar | #tutelado | #preferencias) ----------
   async perfil() {
     const formEditar = $('#form-editar-perfil');
@@ -1085,8 +1045,72 @@ const TELAS = {
       salvas = tutelado.preferencias || {};
     }
     Object.entries(salvas).forEach(([pergunta, resposta]) => marcarRadio(form, pergunta, resposta));
-  },
+  }
+});
 
+// =============================================================
+// 9. EMPRESA: acesso da empresa, meus locais e cadastro de local
+// =============================================================
+
+async function loginEmpresa(email, senha) {
+  validarEmail(email);
+  exigir(senha, 'Informe a senha.', LIMITES.senha);
+  if (!MOCK) return chamarApi('/empresas/login', { metodo: 'POST', corpo: { email, senha } });
+  iniciarSessao('empresa', (await banco()).empresa.id);
+}
+
+async function cadastrarEmpresa({ aceiteTermos, ...dados }) {
+  exigir(dados.nome, 'Informe o nome do local.', LIMITES.nome);
+  validarEmail(dados.email);
+  validarSenha(dados.senha);
+  const consentimento = await registroDeAceite(aceiteTermos);
+  const corpo = { ...dados, consentimento };
+  if (!MOCK) return chamarApi('/empresas', { metodo: 'POST', corpo });
+  const { senha, ...perfil } = corpo;
+  const id = (await banco()).empresa.id;
+  alterarMemoria((m) => { m.empresa = { ...m.empresa, ...perfil }; });
+  guardarConsentimento('empresa', id, consentimento);
+  iniciarSessao('empresa', id);
+}
+
+async function buscarEmpresa() {
+  if (!MOCK) return chamarApi('/empresas/me');
+  return { ...(await banco()).empresa, ...memoria().empresa };
+}
+
+async function listarLocaisDaEmpresa() {
+  if (!MOCK) return chamarApi('/empresas/me/locais');
+  const [empresa, locais] = await Promise.all([buscarEmpresa(), todosLocais()]);
+  return locais.filter((l) => l.empresaId === empresa.id);
+}
+
+// Cria (sem id) ou atualiza (com id). A foto vai por FormData no back-end real.
+async function salvarLocal(dados) {
+  exigir(dados.nome, 'Informe o nome do local.', LIMITES.nome);
+  exigir(dados.cidade, 'Informe a cidade.', LIMITES.nome);
+  exigir(dados.descricao, 'Descreva o local.');
+  const corpo = {
+    nome: dados.nome.trim(),
+    categoria: dados.categoria,
+    cidade: dados.cidade.trim(),
+    descricao: dados.descricao.trim(),
+    resumo: dados.descricao.trim().slice(0, 140),
+    recursos: dados.recursos || []
+  };
+  if (!MOCK) {
+    return dados.id
+      ? chamarApi(`/locais/${encodeURIComponent(dados.id)}`, { metodo: 'PUT', corpo })
+      : chamarApi('/locais', { metodo: 'POST', corpo });
+  }
+  const [empresa, todos] = await Promise.all([buscarEmpresa(), todosLocais()]);
+  const existente = todos.find((l) => l.id === Number(dados.id));
+  // Uma empresa só edita os próprios locais (o back-end confere de novo)
+  if (existente && existente.empresaId !== empresa.id) throw new Error('Você só pode editar os locais da sua empresa.');
+  const local = { ...(existente || { id: proximoId(todos), foto: null }), ...corpo, empresaId: empresa.id, publicado: true };
+  alterarMemoria((m) => { m.locais = [...(m.locais || []).filter((l) => l.id !== local.id), local]; });
+}
+
+Object.assign(TELAS, {
   // ---------- empresa/acesso.html (#entrar | #cadastro) ----------
   'empresa-acesso'() {
     alternarModos();
@@ -1212,8 +1236,33 @@ const TELAS = {
     form.querySelectorAll('input[name="recursos"]').forEach((caixa) => { caixa.checked = local.recursos.includes(caixa.value); });
     previaFoto.src = caminhoImagem(local.foto);
     atualizarPrevia();
-  },
+  }
+});
 
+// =============================================================
+// 10. MENSAGENS: conversas com os usuários e respostas da empresa
+// =============================================================
+
+async function listarConversas() {
+  if (!MOCK) return chamarApi('/empresas/me/conversas');
+  const respostas = memoria().respostas || {};
+  return (await banco()).conversas.map((c) => ({ ...c, mensagens: [...c.mensagens, ...(respostas[c.id] || [])] }));
+}
+
+async function responderConversa(conversaId, texto) {
+  exigir(texto, 'Escreva a resposta.');
+  if (!MOCK) {
+    return chamarApi(`/conversas/${encodeURIComponent(conversaId)}/mensagens`, { metodo: 'POST', corpo: { texto } });
+  }
+  const mensagem = { autor: 'empresa', texto: texto.trim(), dataHora: agoraIso() };
+  alterarMemoria((m) => {
+    m.respostas ??= {};
+    m.respostas[conversaId] = [...(m.respostas[conversaId] || []), mensagem];
+  });
+  return mensagem;
+}
+
+Object.assign(TELAS, {
   // Caixa de mensagens (parte da tela meus-locais: #mensagens ou ?conversa=1#mensagens)
   async caixaMensagens() {
     const listaConversas = $('#lista-conversas');
@@ -1301,9 +1350,12 @@ const TELAS = {
     mostrarLista();
     mostrarConversa();
   }
-};
+});
 
-// ---------- Início ----------
+// =============================================================
+// 11. INÍCIO: monta a página e roda a tela certa
+// =============================================================
+
 // Página protegida sem login: vai direto para a tela de entrar e não monta nada
 if (protegerPagina()) {
   montarLayout();
