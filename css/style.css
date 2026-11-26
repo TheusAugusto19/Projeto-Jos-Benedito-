@@ -9,6 +9,15 @@
    7. Responsividade (celular e tablet)
    ============================================================= */
 
+/* Fonte Inter hospedada no próprio site (sem enviar o IP do usuário ao Google) */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/inter.woff2') format('woff2');
+}
+
 /* ---------- 1. Variáveis ---------- */
 :root {
   --cor-fundo: #f4f5f9;
@@ -1832,17 +1841,14 @@ input[type='checkbox'] {
   100% { transform: scale(1); }
 }
 
-/* Entrada ao rolar: o app.js marca os blocos com .revelar e,
-   quando aparecem na tela, adiciona .visivel. Sem JS, nada fica escondido. */
-.revelar {
-  opacity: 0 !important;
-  transform: translateY(18px) !important;
-  transition: opacity 0.6s var(--curva-suave), transform 0.6s var(--curva-suave) !important;
+/* Blocos entram deslizando quando a tela aparece (inclusive ao trocar de tela pelo #) */
+.cartao, .painel-lilas, .painel-empresa, .painel-mensagens, .topo-pagina, .form-empresa,
+.chat, .alerta, .estado-vazio, .busca, .nova-senha-marca {
+  animation: entrar 0.6s var(--curva-suave);
 }
 
-.revelar.visivel {
-  opacity: 1 !important;
-  transform: none !important;
+@keyframes entrar {
+  from { opacity: 0; transform: translateY(18px); }
 }
 
 /* Novas mensagens do chat chegam deslizando */
@@ -1860,11 +1866,6 @@ input[type='checkbox'] {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
-  }
-
-  .revelar {
-    opacity: 1 !important;
-    transform: none !important;
   }
 }
 

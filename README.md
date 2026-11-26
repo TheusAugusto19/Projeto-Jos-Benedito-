@@ -17,7 +17,7 @@ Esta documentação está dividida em três partes:
 
 ## 1. O que tem
 
-### Arquivos (12)
+### Arquivos (13)
 
 ```
 SenseWay/
@@ -34,7 +34,8 @@ SenseWay/
 ├── css/style.css              Toda a aparência do site
 ├── js/app.js                  Todo o comportamento do site
 ├── data/banco.json            Banco de dados simulado
-└── img/logoSenseWay.jpeg      Logo
+├── img/logoSenseWay.jpeg      Logo
+└── fonts/inter.woff2          Fonte Inter (hospedada no próprio site)
 ```
 
 ### Telas e endereços
@@ -157,7 +158,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 
 - Cabeçalho e rodapé montados uma vez pelo `app.js`, com o item do menu da tela atual destacado.
 - Botão **"?"** que explica cada item do menu, e dica "Voltar para a página inicial" no logo.
-- Botões com clique suave, menu com "saltinho" e blocos que entram deslizando ao rolar (desligado para quem pede menos movimento no sistema).
+- Botões com clique suave, menu com "saltinho" e blocos que entram deslizando ao abrir cada tela (desligado para quem pede menos movimento no sistema).
 - Mensagens de erro e de sucesso dentro do próprio formulário.
 - "Voltar" que retorna à página anterior do site.
 - Layout adaptado para celular.
@@ -186,13 +187,13 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 **Validação e sessão**
 
 - **Validação:** `validarEmail()`, `validarSenha()`, `validarImagem()` e `exigir()` (campo obrigatório com limite de tamanho)
-- **Sessão:** `iniciarSessao()`, `sessaoValida()`, `renovarSessao()`, `irParaLogin()` e `destinoSeguro()`
-- **Termo:** `registroDeAceite()` e `guardarConsentimento()`
+- **Sessão:** `iniciarSessao()`, `irParaLogin()` e `destinoSeguro()`
+- **Termo:** `registroDeAceite()`
 
 **Tela**
 
 - **Ajudantes:** `esc()`, `aoEnviar()`, `mostrarMensagem()`, `alternarModos()`, `botaoFavorito()` e `ligarFavoritos()`
-- **Estrutura e proteção:** `montarLayout()`, `protegerPagina()`, `vigiarSessao()` e `mostrarTermo()`
+- **Estrutura e proteção:** `montarLayout()`, `protegerPagina()` e `mostrarTermo()`
 
 ---
 
@@ -204,14 +205,13 @@ Tudo o que chega ao navegador pode ser visto e alterado pelo F12. As proteções
 |---|---|
 | Sem senha no navegador | A senha nunca é guardada nem conferida no front; só é enviada ao servidor. |
 | Contra XSS | Todo texto vindo do banco vira HTML por `esc()` ou `textContent`, então texto malicioso não vira código. |
-| Content-Security-Policy | Cada página só roda script do próprio site, só carrega fontes do Google Fonts e só conversa com o próprio site e com a API configurada. |
+| Content-Security-Policy | Cada página só roda script do próprio site, só carrega fontes do próprio site e só conversa com o próprio site e com a API configurada. |
 | Política de referência | `strict-origin-when-cross-origin`: endereços internos não vazam para outros sites. |
 | Páginas protegidas | Área do usuário e área da empresa exigem login; sem sessão, vão para a tela de entrar e depois voltam para onde estavam. |
-| Sessão com prazo | Expira após **30 min sem uso** e avisa "Sua sessão expirou por inatividade". |
 | Sem redirecionamento aberto | Depois do login, só volta para páginas do próprio SenseWay (`destinoSeguro()`); `?voltar=https://site-falso` é ignorado. |
 | Sair apaga tudo | **Sair** encerra a sessão e apaga os dados da aba (bom para computador compartilhado). |
 | Senha forte | Mínimo de 8 caracteres, com letras e números. |
-| Verificação por e-mail na troca de senha | Código de 6 números gerado com `crypto.getRandomValues`, válido por **10 min**, de uso único, com no máximo **5 tentativas** e reenvio a cada **60 s**. O modo de teste guarda só o resumo SHA-256 do código e, como não envia e-mail, mostra o código na tela. |
+| Verificação por e-mail na troca de senha | A nova senha só é aceita com o código de 6 números enviado por e-mail (gerado e conferido pelo back-end). O modo de teste não envia e-mail e aceita qualquer código de 6 números. |
 | Validação de dados | E-mail válido, campos obrigatórios e limite de tamanho (nome 120, e-mail 254, senha 128, textos 2000). |
 | Fotos | Só JPG, PNG ou WEBP de até 5 MB. |
 | Questionário | Só aceita as perguntas do banco, com resposta "sim" ou "não". |
@@ -219,47 +219,7 @@ Tudo o que chega ao navegador pode ser visto e alterado pelo F12. As proteções
 | Consentimento (LGPD) | Aceite obrigatório e desmarcado por padrão, registro de versão, data e hora, e exclusão de conta pelo próprio titular. |
 | Sessão no servidor | No modo API, a sessão vai em cookie (`credentials: 'include'`) e uma resposta **401** leva de volta ao login. |
 
-### Ainda depende do back-end
-
-- Senhas com hash forte (bcrypt ou argon2) e HTTPS em tudo.
-- Sessão em cookie `HttpOnly`, `Secure` e `SameSite=Strict`, com expiração.
-- Conferir em **toda** requisição quem está logado e se pode ver ou alterar aquele dado.
-- Repetir as validações do front (tamanho, formato, tipo e tamanho de foto).
-- Limitar tentativas de login e de nova senha (contra força bruta).
-- Enviar de fato o código por e-mail, guardar só o hash dele e aplicar as mesmas regras de validade, tentativas e reenvio.
-- Cabeçalhos `X-Frame-Options: DENY` (ou CSP `frame-ancestors 'none'`) e `X-Content-Type-Options: nosniff`, que não funcionam por `<meta>`.
-- Guardar o histórico de aceites do termo e atender às solicitações do titular: acesso, correção, revogação e exclusão.
-
 ---
-
-## Anexo: ligar o back-end real
-
-No topo do `js/app.js`, troque `modo: 'mock'` por `modo: 'api'` e coloque o endereço em `urlApi`. Atualize também o `connect-src` da Content-Security-Policy nas páginas com o mesmo endereço. As respostas devem seguir o formato das partes do `data/banco.json`.
-
-| Método | Rota | Uso |
-|---|---|---|
-| POST | `/auth/login` | Entrar (usuário) |
-| POST | `/auth/logout` | Sair |
-| POST | `/auth/nova-senha/codigo` | Enviar o código de verificação por e-mail (responder igual exista ou não a conta) |
-| POST | `/auth/nova-senha` | Redefinir senha (`email`, `codigo`, `novaSenha`) |
-| POST | `/usuarios` | Criar conta (com `consentimento`) |
-| GET / PUT / DELETE | `/usuarios/me` | Ver, editar e excluir a própria conta |
-| POST | `/usuarios/me/tutelados` | Adicionar tutelado |
-| PUT | `/usuarios/me/preferencias` | Preferências do usuário |
-| PUT | `/usuarios/me/tutelados/:id/preferencias` | Preferências de um tutelado |
-| GET | `/usuarios/me/favoritos` e `/usuarios/me/favoritos/ids` | Favoritos |
-| POST | `/usuarios/me/favoritos/:id` | Liga/desliga favorito (devolve `{ favorito }`) |
-| GET | `/usuarios/me/avaliacoes` | Avaliações do usuário |
-| POST | `/avaliacoes` | Enviar avaliação |
-| POST | `/mensagens` | Mensagem do usuário para a empresa |
-| GET | `/locais` e `/locais/:id` | Locais publicados |
-| POST / PUT | `/locais` e `/locais/:id` | Criar e editar local (empresa) |
-| GET | `/questionario` | Perguntas |
-| GET | `/termos/atual` | Termo vigente |
-| POST | `/empresas/login` | Entrar (empresa) |
-| POST | `/empresas` | Criar conta de empresa (com `consentimento`) |
-| GET | `/empresas/me`, `/empresas/me/locais`, `/empresas/me/conversas` | Dados da empresa |
-| POST | `/conversas/:id/mensagens` | Resposta da empresa |
 
 ## Versões
 
@@ -273,3 +233,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.3 | Limpeza: logo 77% mais leve e regras de CSS duplicadas unificadas; documentação dividida em o que tem, funções e seguranças aplicadas; `app.js` organizado por função |
 | 1.4 | Botão "Área da empresa" retirado do menu do usuário (a empresa entra pelo rodapé ou pelo link na tela de login) |
 | 1.5 | Troca de senha com verificação por código enviado por e-mail; pergunta repetida sobre sons altos retirada do questionário; texto das perguntas dentro do quadro no celular |
+| 1.6 | Fonte Inter hospedada no próprio site (sem Google Fonts); registro duplicado do aceite do termo retirado; README sem a lista de pendências do back-end e sem as rotas da API; modo de teste simplificado (sessão sem prazo no navegador, código de nova senha sem simulação de hash e tentativas, entrada dos blocos só com CSS) |

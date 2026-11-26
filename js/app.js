@@ -151,21 +151,10 @@ function validarImagem(arquivo) {
   if (arquivo.size > FOTO.tamanhoMaximo) throw new Error('A foto pode ter no máximo 5 MB.');
 }
 
-// No mock a sessão expira após 30 min sem uso. No back-end real, quem manda
+// Sessão do modo de teste: só guarda quem entrou. No back-end real, quem manda
 // é o cookie de sessão; o 401 de chamarApi() leva de volta para o login.
-const SESSAO_MINUTOS = 30;
-
 function iniciarSessao(tipo, id) {
-  alterarMemoria((m) => { m.sessao = { tipo, id, expiraEm: Date.now() + SESSAO_MINUTOS * 60000 }; });
-}
-
-function sessaoValida(tipo) {
-  const sessao = memoria().sessao;
-  return Boolean(sessao && sessao.tipo === tipo && sessao.expiraEm > Date.now());
-}
-
-function renovarSessao() {
-  alterarMemoria((m) => { if (m.sessao) m.sessao.expiraEm = Date.now() + SESSAO_MINUTOS * 60000; });
+  alterarMemoria((m) => { m.sessao = { tipo, id }; });
 }
 
 // Leva ao login guardando para onde voltar depois (só caminhos do próprio site)
@@ -189,26 +178,9 @@ const TIPO_DA_AREA = { usuario: 'usuario', empresa: 'empresa' }[document.body.da
 
 function protegerPagina() {
   if (!MOCK || !TIPO_DA_AREA) return true; // no modo 'api', o servidor responde 401 e chamarApi() redireciona
-  if (sessaoValida(TIPO_DA_AREA)) {
-    renovarSessao();
-    return true;
-  }
-  const expirou = memoria().sessao?.tipo === TIPO_DA_AREA;
-  irParaLogin(TIPO_DA_AREA, expirou);
+  if (memoria().sessao?.tipo === TIPO_DA_AREA) return true;
+  irParaLogin(TIPO_DA_AREA);
   return false;
-}
-
-// Renova a sessão enquanto a pessoa usa a página e encerra após 30 min parada
-function vigiarSessao() {
-  if (!MOCK || !TIPO_DA_AREA) return;
-  let ultimaRenovacao = Date.now();
-  ['click', 'keydown', 'scroll'].forEach((evento) => addEventListener(evento, () => {
-    if (Date.now() - ultimaRenovacao > 60000) {
-      ultimaRenovacao = Date.now();
-      renovarSessao();
-    }
-  }, { passive: true }));
-  setInterval(() => { if (!sessaoValida(TIPO_DA_AREA)) irParaLogin(TIPO_DA_AREA, true); }, 30000);
 }
 
 // =============================================================
@@ -313,10 +285,7 @@ function alternarModos(aoMudar) {
         else a.removeAttribute('aria-current');
       });
     }
-    if (!inicial) {
-      scrollTo(0, 0);
-      revelador.reiniciar(ativo); // a tela nova entra com a mesma transição
-    }
+    if (!inicial) scrollTo(0, 0);
     aoMudar?.(ativo.dataset.modo);
   };
   addEventListener('hashchange', () => mostrar(false));
@@ -453,47 +422,6 @@ function ligarComportamentosGerais() {
   mostrarTermo();
 }
 
-// Entrada suave dos blocos ao rolar a página. Só esconde o que o JS
-// consegue mostrar de volta, e respeita quem pediu menos movimento.
-const revelador = (() => {
-  const SELETOR = '.cartao, .painel-lilas, .painel-empresa, .painel-mensagens, .topo-pagina, .form-empresa, .chat, .alerta, .estado-vazio, .busca, .nova-senha-marca';
-  const ativo = 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!ativo) return { preparar() {}, reiniciar() {} };
-
-  // Depois de entrar, o bloco volta ao normal (hover e cliques sem atraso)
-  const terminar = (el, atraso) => setTimeout(() => {
-    el.classList.remove('revelar', 'visivel');
-    el.style.transitionDelay = '';
-  }, 650 + atraso);
-  const observador = new IntersectionObserver((entradas) => {
-    entradas.filter((e) => e.isIntersecting).forEach((e, i) => {
-      const atraso = Math.min(i, 6) * 70; // efeito cascata
-      e.target.style.transitionDelay = `${atraso}ms`;
-      e.target.classList.add('visivel');
-      observador.unobserve(e.target);
-      terminar(e.target, atraso);
-    });
-  }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
-
-  const marcar = (el) => {
-    if (el.closest('.revelar') || el.parentElement?.closest(SELETOR)) return; // anima só o bloco de fora
-    el.classList.remove('visivel');
-    el.classList.add('revelar');
-    observador.observe(el);
-  };
-  const preparar = (raiz) => {
-    if (raiz.matches?.(SELETOR)) marcar(raiz);
-    raiz.querySelectorAll?.(SELETOR).forEach(marcar);
-  };
-
-  // Blocos criados depois (cards vindos do banco) também entram suaves
-  new MutationObserver((mudancas) => mudancas.forEach((m) => m.addedNodes.forEach((n) => {
-    if (n.nodeType === 1) preparar(n);
-  }))).observe(document.body, { childList: true, subtree: true });
-
-  return { preparar, reiniciar: (raiz) => raiz.querySelectorAll(SELETOR).forEach(marcar) };
-})();
-
 // Mostra o erro no lugar do "Carregando..." de uma parte da tela
 function falhou(raiz, erro) {
   const alvo = raiz && $('.carregando, [data-carregando]', raiz);
@@ -516,10 +444,6 @@ async function registroDeAceite(aceiteTermos) {
     throw new Error('Para criar a conta, leia o termo e marque que concorda com o tratamento dos seus dados.');
   }
   return { termoVersao: (await buscarTermo()).versao, aceitoEm: new Date().toISOString() }; // data e hora em UTC, para comprovação
-}
-
-function guardarConsentimento(quem, id, consentimento) {
-  alterarMemoria((m) => { m.consentimentos = [...(m.consentimentos || []), { quem, id, ...consentimento }]; });
 }
 
 // Texto do termo vindo do banco, sempre escapado
@@ -566,39 +490,14 @@ async function cadastrarUsuario({ confirmarSenha, aceiteTermos, ...dados }) {
   const { senha, ...perfil } = corpo; // a senha nunca é guardada no navegador
   const id = (await banco()).usuario.id;
   alterarMemoria((m) => { m.usuario = { ...m.usuario, ...perfil, tutor: perfil.tutor === 'sim' }; });
-  guardarConsentimento('usuario', id, consentimento);
   iniciarSessao('usuario', id);
 }
 
-// Troca de senha com verificação por e-mail: um código de 6 números,
-// válido por 10 minutos, com até 5 tentativas e reenvio a cada 60 segundos.
-const CODIGO = { minutos: 10, tentativas: 5, reenvioSegundos: 60 };
-
-// SHA-256: o modo de teste guarda só o resumo do código, nunca o código em si
-async function resumo(texto) {
-  if (!crypto.subtle) return texto; // navegador sem HTTPS (ex.: IP da rede local)
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
-  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-// Pede o código. No back-end real ele chega por e-mail; no modo de teste,
-// como não existe envio de e-mail, a função devolve o código para aparecer na tela.
+// Troca de senha em dois passos: o back-end envia um código de 6 números por e-mail.
+// No modo de teste não existe envio de e-mail: qualquer código de 6 números é aceito.
 async function pedirCodigoSenha(email) {
   validarEmail(email);
-  const endereco = email.trim().toLowerCase();
-  if (!MOCK) {
-    await chamarApi('/auth/nova-senha/codigo', { metodo: 'POST', corpo: { email: endereco } });
-    return null;
-  }
-  const anterior = memoria().codigoSenha;
-  const espera = anterior ? Math.ceil((anterior.enviadoEm + CODIGO.reenvioSegundos * 1000 - Date.now()) / 1000) : 0;
-  if (anterior?.email === endereco && espera > 0) throw new Error(`Aguarde ${espera} segundos para pedir outro código.`);
-  const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
-  const hash = await resumo(`${endereco}:${codigo}`);
-  alterarMemoria((m) => {
-    m.codigoSenha = { email: endereco, hash, enviadoEm: Date.now(), expiraEm: Date.now() + CODIGO.minutos * 60000, tentativas: 0 };
-  });
-  return codigo;
+  if (!MOCK) await chamarApi('/auth/nova-senha/codigo', { metodo: 'POST', corpo: { email: email.trim().toLowerCase() } });
 }
 
 async function redefinirSenha({ email, codigo, novaSenha, confirmarSenha }) {
@@ -606,26 +505,7 @@ async function redefinirSenha({ email, codigo, novaSenha, confirmarSenha }) {
   if (!/^\d{6}$/.test(codigo || '')) throw new Error('Digite o código de 6 números que enviamos para o seu e-mail.');
   validarSenha(novaSenha);
   if (novaSenha !== confirmarSenha) throw new Error('As senhas não conferem.');
-  const endereco = email.trim().toLowerCase();
-  if (!MOCK) return chamarApi('/auth/nova-senha', { metodo: 'POST', corpo: { email: endereco, codigo, novaSenha } });
-
-  const pedido = memoria().codigoSenha;
-  const descartar = () => alterarMemoria((m) => { delete m.codigoSenha; });
-  if (!pedido || pedido.email !== endereco) throw new Error('Peça um código para este e-mail primeiro.');
-  if (Date.now() > pedido.expiraEm) {
-    descartar();
-    throw new Error('O código expirou. Peça um novo código.');
-  }
-  if (await resumo(`${endereco}:${codigo}`) !== pedido.hash) {
-    const restam = CODIGO.tentativas - (pedido.tentativas + 1);
-    if (restam <= 0) {
-      descartar();
-      throw new Error('Muitas tentativas erradas. Peça um novo código.');
-    }
-    alterarMemoria((m) => { m.codigoSenha.tentativas += 1; });
-    throw new Error(`Código incorreto. Você ainda tem ${restam} ${restam === 1 ? 'tentativa' : 'tentativas'}.`);
-  }
-  descartar(); // cada código vale uma vez só
+  if (!MOCK) return chamarApi('/auth/nova-senha', { metodo: 'POST', corpo: { email: email.trim().toLowerCase(), codigo, novaSenha } });
 }
 
 // Sair apaga tudo o que ficou na aba (protege quem usa computador compartilhado)
@@ -673,10 +553,10 @@ Object.assign(TELAS, {
     let emailDoCodigo = '';
 
     const enviarCodigo = async (email) => {
-      const codigoDeTeste = await pedirCodigoSenha(email);
+      await pedirCodigoSenha(email);
       emailDoCodigo = email.trim();
-      avisoCodigo.textContent = `Enviamos um código de 6 números para ${emailDoCodigo}. Ele vale por ${CODIGO.minutos} minutos.`
-        + (codigoDeTeste ? ` Modo de teste, sem envio de e-mail: o código é ${codigoDeTeste}.` : ' Confira também a caixa de spam.');
+      avisoCodigo.textContent = `Enviamos um código de 6 números para ${emailDoCodigo}. Ele vale por 10 minutos.`
+        + (MOCK ? ' Modo de teste, sem envio de e-mail: digite qualquer código de 6 números.' : ' Confira também a caixa de spam.');
       formCodigo.hidden = true;
       formSenha.hidden = false;
       campoCodigo.focus();
@@ -1152,7 +1032,6 @@ async function cadastrarEmpresa({ aceiteTermos, ...dados }) {
   const { senha, ...perfil } = corpo;
   const id = (await banco()).empresa.id;
   alterarMemoria((m) => { m.empresa = { ...m.empresa, ...perfil }; });
-  guardarConsentimento('empresa', id, consentimento);
   iniciarSessao('empresa', id);
 }
 
@@ -1444,8 +1323,6 @@ if (protegerPagina()) {
   montarLayout();
   desenharIcones();
   ligarComportamentosGerais();
-  revelador.preparar(document.body);
-  vigiarSessao();
 
   // Se algo falhar ao carregar, a mensagem aparece no lugar do "Carregando..."
   Promise.resolve(TELAS[document.body.dataset.pagina]?.()).catch((erro) => falhou(document.body, erro));
