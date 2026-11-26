@@ -46,7 +46,7 @@ Cada página agrupa telas que andam juntas. Cada tela é um `<div data-modo="...
 | `index.html` | Página inicial |
 | `pages/acesso.html` | Entrar |
 | `pages/acesso.html#cadastro` | Criar conta (com o termo de dados) |
-| `pages/acesso.html#nova-senha` | Redefinir senha |
+| `pages/acesso.html#nova-senha` | Redefinir senha (código por e-mail + nova senha) |
 | `pages/acesso.html#termos` | Termo de dados em página inteira |
 | `pages/locais.html` | Sugestões de locais |
 | `pages/locais.html?id=2#local` | Detalhe do local 2 |
@@ -132,7 +132,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 
 - **Entrar e criar conta:** cadastro com nome, e-mail, data de nascimento, senha (com confirmação) e "você é tutor?".
 - **Termo de dados:** lido numa caixa rolável no cadastro, com aceite obrigatório.
-- **Nova senha:** redefine e volta para o login.
+- **Nova senha com verificação por e-mail:** a pessoa informa o e-mail, recebe um código de 6 números e só então cria a nova senha. Dá para reenviar o código ou trocar o e-mail.
 - **Explorar locais:** lista com busca que ignora acentos (nome, descrição, categoria e recursos).
 - **Detalhe do local:** foto, descrição, categoria, cidade, recursos de acessibilidade e botão "Avaliar este local".
 - **Mensagem para a empresa:** enviada a partir da página do local.
@@ -140,7 +140,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 - **Avaliações:** formulário com local, experiência, "local acessível?", "muitos ruídos?" e nota de 1 a 5 estrelas. A lista mostra as avaliações enviadas.
 - **Perfil:** mostra os dados e permite editar dados e foto, com prévia.
 - **Tutelados:** adicionar e responder as preferências de cada um.
-- **Questionário de preferências:** sensibilidade auditiva, textura, sons altos, luzes fortes e locomoção. As respostas já salvas aparecem marcadas.
+- **Questionário de preferências:** sensibilidade auditiva, textura, luzes fortes e locomoção. As respostas já salvas aparecem marcadas.
 - **Privacidade e dados:** mostra a versão e a data do termo aceito, com o botão "Revogar consentimento e excluir conta".
 - **Sair:** encerra a sessão.
 
@@ -179,7 +179,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
   - `listarLocais()` e `buscarLocal(id)`
   - `buscarUsuario()` e `buscarEmpresa()`
   - `listarAvaliacoes()`, `listarConversas()`, `listarPerguntas()` e `buscarTermo()`
-- **Contas:** `login()`, `cadastrarUsuario()`, `redefinirSenha()`, `sair()` e `excluirConta()`
+- **Contas:** `login()`, `cadastrarUsuario()`, `pedirCodigoSenha()`, `redefinirSenha()`, `sair()` e `excluirConta()`
 - **Usuário:** `atualizarUsuario()`, `adicionarTutelado()`, `salvarQuestionario()`, `alternarFavorito()`, `enviarAvaliacao()` e `enviarMensagem()`
 - **Empresa:** `loginEmpresa()`, `cadastrarEmpresa()`, `listarLocaisDaEmpresa()`, `salvarLocal()` e `responderConversa()`
 
@@ -211,6 +211,7 @@ Tudo o que chega ao navegador pode ser visto e alterado pelo F12. As proteções
 | Sem redirecionamento aberto | Depois do login, só volta para páginas do próprio SenseWay (`destinoSeguro()`); `?voltar=https://site-falso` é ignorado. |
 | Sair apaga tudo | **Sair** encerra a sessão e apaga os dados da aba (bom para computador compartilhado). |
 | Senha forte | Mínimo de 8 caracteres, com letras e números. |
+| Verificação por e-mail na troca de senha | Código de 6 números gerado com `crypto.getRandomValues`, válido por **10 min**, de uso único, com no máximo **5 tentativas** e reenvio a cada **60 s**. O modo de teste guarda só o resumo SHA-256 do código e, como não envia e-mail, mostra o código na tela. |
 | Validação de dados | E-mail válido, campos obrigatórios e limite de tamanho (nome 120, e-mail 254, senha 128, textos 2000). |
 | Fotos | Só JPG, PNG ou WEBP de até 5 MB. |
 | Questionário | Só aceita as perguntas do banco, com resposta "sim" ou "não". |
@@ -225,6 +226,7 @@ Tudo o que chega ao navegador pode ser visto e alterado pelo F12. As proteções
 - Conferir em **toda** requisição quem está logado e se pode ver ou alterar aquele dado.
 - Repetir as validações do front (tamanho, formato, tipo e tamanho de foto).
 - Limitar tentativas de login e de nova senha (contra força bruta).
+- Enviar de fato o código por e-mail, guardar só o hash dele e aplicar as mesmas regras de validade, tentativas e reenvio.
 - Cabeçalhos `X-Frame-Options: DENY` (ou CSP `frame-ancestors 'none'`) e `X-Content-Type-Options: nosniff`, que não funcionam por `<meta>`.
 - Guardar o histórico de aceites do termo e atender às solicitações do titular: acesso, correção, revogação e exclusão.
 
@@ -238,7 +240,8 @@ No topo do `js/app.js`, troque `modo: 'mock'` por `modo: 'api'` e coloque o ende
 |---|---|---|
 | POST | `/auth/login` | Entrar (usuário) |
 | POST | `/auth/logout` | Sair |
-| POST | `/auth/nova-senha` | Redefinir senha |
+| POST | `/auth/nova-senha/codigo` | Enviar o código de verificação por e-mail (responder igual exista ou não a conta) |
+| POST | `/auth/nova-senha` | Redefinir senha (`email`, `codigo`, `novaSenha`) |
 | POST | `/usuarios` | Criar conta (com `consentimento`) |
 | GET / PUT / DELETE | `/usuarios/me` | Ver, editar e excluir a própria conta |
 | POST | `/usuarios/me/tutelados` | Adicionar tutelado |
@@ -269,3 +272,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.2 | Termo de Aceite e Consentimento (LGPD) com registro do aceite e exclusão de conta; 16 → 12 arquivos; páginas protegidas por login, sessão de 30 min, validações e documentação completa |
 | 1.3 | Limpeza: logo 77% mais leve e regras de CSS duplicadas unificadas; documentação dividida em o que tem, funções e seguranças aplicadas; `app.js` organizado por função |
 | 1.4 | Botão "Área da empresa" retirado do menu do usuário (a empresa entra pelo rodapé ou pelo link na tela de login) |
+| 1.5 | Troca de senha com verificação por código enviado por e-mail; pergunta repetida sobre sons altos retirada do questionário; texto das perguntas dentro do quadro no celular |

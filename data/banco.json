@@ -181,10 +181,6 @@
       "texto": "O indivíduo tem alguma preferência com textura?"
     },
     {
-      "id": "sonsAltos",
-      "texto": "O indivíduo tem algum problema com sons altos?"
-    },
-    {
       "id": "luzesFortes",
       "texto": "O indivíduo tem algum problema com luzes fortes?"
     },

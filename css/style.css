@@ -1254,10 +1254,7 @@ input[type='checkbox'] {
 }
 
 .pergunta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
+  display: flow-root; /* a legenda flutua dentro do quadro, sem escapar pela borda */
   padding: 10px 14px;
   border-radius: var(--raio-pequeno);
   background-color: var(--cor-campo);
@@ -1265,9 +1262,15 @@ input[type='checkbox'] {
 
 .pergunta legend {
   float: left;
+  max-width: calc(100% - 150px);
   margin: 0;
+  padding: 2px 0;
   font-size: 14px;
   font-weight: 500;
+}
+
+.pergunta .opcoes-radio {
+  float: right;
 }
 
 .lista-perguntas > * + * {
@@ -1769,9 +1772,15 @@ input[type='checkbox'] {
     grid-template-columns: 1fr;
   }
 
-  .pergunta {
-    flex-direction: column;
-    align-items: flex-start;
+  .pergunta legend {
+    max-width: none;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+
+  .pergunta .opcoes-radio {
+    float: none;
+    clear: both;
   }
 }
 

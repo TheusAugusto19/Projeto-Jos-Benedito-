@@ -125,25 +125,42 @@
                 <section class="nova-senha-marca">
                     <img src="../img/logoSenseWay.jpeg" alt="Logo do SenseWay">
                     <h2>Nova senha</h2>
-                    <p class="texto-suave">Crie uma nova senha para continuar acessando o SenseWay.</p>
+                    <p class="texto-suave">Para sua segurança, confirmamos por e-mail antes de trocar a senha.</p>
                 </section>
 
                 <section class="cartao" aria-label="Formulário de nova senha">
-                    <form id="form-nova-senha" class="formulario" action="#" method="post">
+                    <!-- Passo 1: pedir o código de verificação por e-mail -->
+                    <form id="form-codigo" class="formulario" action="#" method="post">
+                        <p class="texto-suave">Informe o e-mail da sua conta. Vamos enviar um código de 6 números para confirmar que é você.</p>
                         <div class="campo">
                             <label for="email-nova">E-mail</label>
                             <input type="email" id="email-nova" name="email" placeholder="Digite seu e-mail" autocomplete="email" required>
                         </div>
+                        <p class="mensagem-form" data-mensagem role="alert"></p>
+                        <button type="submit" class="btn btn--primario btn--bloco"><span data-icone="envelope"></span> Enviar código</button>
+                    </form>
+
+                    <!-- Passo 2: código recebido + nova senha -->
+                    <form id="form-nova-senha" class="formulario" action="#" method="post" hidden>
+                        <p id="aviso-codigo" class="mensagem-form mensagem-form--aviso" role="status"></p>
+                        <div class="campo">
+                            <label for="codigo">Código de verificação</label>
+                            <input type="text" id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+                        </div>
                         <div class="campo">
                             <label for="novaSenha">Nova senha</label>
-                            <input type="password" id="novaSenha" name="novaSenha" placeholder="Digite sua nova senha" autocomplete="new-password" minlength="8" required>
+                            <input type="password" id="novaSenha" name="novaSenha" placeholder="8+ caracteres, com letras e números" autocomplete="new-password" minlength="8" required>
                         </div>
                         <div class="campo">
                             <label for="confirmarSenha-nova">Confirmar senha</label>
                             <input type="password" id="confirmarSenha-nova" name="confirmarSenha" placeholder="Confirme sua nova senha" autocomplete="new-password" minlength="8" required>
                         </div>
                         <p class="mensagem-form" data-mensagem role="alert"></p>
-                        <button type="submit" class="btn btn--primario btn--bloco">Salvar</button>
+                        <button type="submit" class="btn btn--primario btn--bloco">Salvar nova senha</button>
+                        <div class="grupo-botoes">
+                            <button type="button" id="reenviar-codigo" class="btn btn--secundario btn--pequeno">Reenviar código</button>
+                            <button type="button" id="trocar-email" class="btn btn--secundario btn--pequeno">Trocar e-mail</button>
+                        </div>
                     </form>
                 </section>
             </div>

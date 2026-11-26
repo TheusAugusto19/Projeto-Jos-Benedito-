@@ -570,11 +570,62 @@ async function cadastrarUsuario({ confirmarSenha, aceiteTermos, ...dados }) {
   iniciarSessao('usuario', id);
 }
 
-async function redefinirSenha({ email, novaSenha, confirmarSenha }) {
+// Troca de senha com verificação por e-mail: um código de 6 números,
+// válido por 10 minutos, com até 5 tentativas e reenvio a cada 60 segundos.
+const CODIGO = { minutos: 10, tentativas: 5, reenvioSegundos: 60 };
+
+// SHA-256: o modo de teste guarda só o resumo do código, nunca o código em si
+async function resumo(texto) {
+  if (!crypto.subtle) return texto; // navegador sem HTTPS (ex.: IP da rede local)
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Pede o código. No back-end real ele chega por e-mail; no modo de teste,
+// como não existe envio de e-mail, a função devolve o código para aparecer na tela.
+async function pedirCodigoSenha(email) {
   validarEmail(email);
+  const endereco = email.trim().toLowerCase();
+  if (!MOCK) {
+    await chamarApi('/auth/nova-senha/codigo', { metodo: 'POST', corpo: { email: endereco } });
+    return null;
+  }
+  const anterior = memoria().codigoSenha;
+  const espera = anterior ? Math.ceil((anterior.enviadoEm + CODIGO.reenvioSegundos * 1000 - Date.now()) / 1000) : 0;
+  if (anterior?.email === endereco && espera > 0) throw new Error(`Aguarde ${espera} segundos para pedir outro código.`);
+  const codigo = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+  const hash = await resumo(`${endereco}:${codigo}`);
+  alterarMemoria((m) => {
+    m.codigoSenha = { email: endereco, hash, enviadoEm: Date.now(), expiraEm: Date.now() + CODIGO.minutos * 60000, tentativas: 0 };
+  });
+  return codigo;
+}
+
+async function redefinirSenha({ email, codigo, novaSenha, confirmarSenha }) {
+  validarEmail(email);
+  if (!/^\d{6}$/.test(codigo || '')) throw new Error('Digite o código de 6 números que enviamos para o seu e-mail.');
   validarSenha(novaSenha);
   if (novaSenha !== confirmarSenha) throw new Error('As senhas não conferem.');
-  if (!MOCK) return chamarApi('/auth/nova-senha', { metodo: 'POST', corpo: { email, novaSenha } });
+  const endereco = email.trim().toLowerCase();
+  if (!MOCK) return chamarApi('/auth/nova-senha', { metodo: 'POST', corpo: { email: endereco, codigo, novaSenha } });
+
+  const pedido = memoria().codigoSenha;
+  const descartar = () => alterarMemoria((m) => { delete m.codigoSenha; });
+  if (!pedido || pedido.email !== endereco) throw new Error('Peça um código para este e-mail primeiro.');
+  if (Date.now() > pedido.expiraEm) {
+    descartar();
+    throw new Error('O código expirou. Peça um novo código.');
+  }
+  if (await resumo(`${endereco}:${codigo}`) !== pedido.hash) {
+    const restam = CODIGO.tentativas - (pedido.tentativas + 1);
+    if (restam <= 0) {
+      descartar();
+      throw new Error('Muitas tentativas erradas. Peça um novo código.');
+    }
+    alterarMemoria((m) => { m.codigoSenha.tentativas += 1; });
+    throw new Error(`Código incorreto. Você ainda tem ${restam} ${restam === 1 ? 'tentativa' : 'tentativas'}.`);
+  }
+  descartar(); // cada código vale uma vez só
 }
 
 // Sair apaga tudo o que ficou na aba (protege quem usa computador compartilhado)
@@ -614,12 +665,46 @@ Object.assign(TELAS, {
       ir(dados.tutor === 'sim' ? 'perfil.html#tutelado' : 'perfil.html#preferencias');
     });
 
-    aoEnviar($('#form-nova-senha'), async (dados, formSenha) => {
-      await redefinirSenha(dados);
+    // Nova senha em dois passos: 1) e-mail recebe o código  2) código + nova senha
+    const formCodigo = $('#form-codigo');
+    const formSenha = $('#form-nova-senha');
+    const avisoCodigo = $('#aviso-codigo');
+    const campoCodigo = formSenha.elements.codigo;
+    let emailDoCodigo = '';
+
+    const enviarCodigo = async (email) => {
+      const codigoDeTeste = await pedirCodigoSenha(email);
+      emailDoCodigo = email.trim();
+      avisoCodigo.textContent = `Enviamos um código de 6 números para ${emailDoCodigo}. Ele vale por ${CODIGO.minutos} minutos.`
+        + (codigoDeTeste ? ` Modo de teste, sem envio de e-mail: o código é ${codigoDeTeste}.` : ' Confira também a caixa de spam.');
+      formCodigo.hidden = true;
+      formSenha.hidden = false;
+      campoCodigo.focus();
+    };
+    const voltarAoPasso1 = () => {
+      formSenha.reset();
+      mostrarMensagem(formSenha, '');
+      formSenha.hidden = true;
+      formCodigo.hidden = false;
+    };
+
+    aoEnviar(formCodigo, (dados) => enviarCodigo(dados.email));
+    campoCodigo.addEventListener('input', () => { campoCodigo.value = campoCodigo.value.replace(/\D/g, '').slice(0, 6); });
+    $('#reenviar-codigo').addEventListener('click', async () => {
+      try {
+        await enviarCodigo(emailDoCodigo);
+        mostrarMensagem(formSenha, 'Enviamos um novo código.', 'sucesso');
+      } catch (erro) {
+        mostrarMensagem(formSenha, erro.message);
+      }
+    });
+    $('#trocar-email').addEventListener('click', voltarAoPasso1);
+    aoEnviar(formSenha, async (dados) => {
+      await redefinirSenha({ ...dados, email: emailDoCodigo });
       mostrarMensagem(formSenha, 'Senha alterada! Levando você para o login...', 'sucesso');
       setTimeout(() => {
-        formSenha.reset();
-        mostrarMensagem(formSenha, '');
+        voltarAoPasso1();
+        formCodigo.reset();
         location.hash = 'entrar';
       }, 1200);
     });
