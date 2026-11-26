@@ -175,15 +175,22 @@
             </div>
 
             <section class="cartao questionario" aria-labelledby="titulo-questionario">
-                <h2 id="titulo-questionario">Suas preferências de acessibilidade</h2>
-                <p class="texto-suave espaco-abaixo">Responda às perguntas abaixo para personalizar suas sugestões.</p>
+                <h2 id="titulo-questionario">Sobre você</h2>
+                <p class="texto-suave espaco-abaixo">Responda uma pergunta por vez para personalizar suas sugestões.</p>
                 <form id="form-questionario" class="formulario" action="#" method="post">
-                    <!-- As perguntas vêm do banco (data/banco.json, "questionario") -->
+                    <div class="progresso">
+                        <p class="progresso-texto" data-progresso-texto>Carregando perguntas...</p>
+                        <div class="progresso-barra" role="progressbar" aria-label="Progresso do questionário" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-progresso-barra></span></div>
+                    </div>
+                    <!-- As perguntas vêm do banco (data/banco.json, "questionario.usuario"), uma por vez -->
                     <div id="lista-perguntas" class="lista-perguntas">
                         <p class="carregando">Carregando perguntas...</p>
                     </div>
                     <p class="mensagem-form" data-mensagem role="alert"></p>
-                    <button type="submit" class="btn btn--primario btn--largo">Cadastrar</button>
+                    <div class="passos-botoes">
+                        <button type="button" class="btn btn--secundario" data-anterior hidden><span data-icone="seta-esquerda"></span> Anterior</button>
+                        <button type="submit" class="btn btn--primario btn--largo" data-proximo data-concluir="Cadastrar">Próximo</button>
+                    </div>
                 </form>
             </section>
         </div>

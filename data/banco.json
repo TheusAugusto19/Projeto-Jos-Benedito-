@@ -171,24 +171,182 @@
       ]
     }
   ],
-  "questionario": [
-    {
-      "id": "sensibilidadeAuditiva",
-      "texto": "O indivíduo tem sensibilidade auditiva?"
-    },
-    {
-      "id": "preferenciaTextura",
-      "texto": "O indivíduo tem alguma preferência com textura?"
-    },
-    {
-      "id": "luzesFortes",
-      "texto": "O indivíduo tem algum problema com luzes fortes?"
-    },
-    {
-      "id": "locomocao",
-      "texto": "O indivíduo tem problema com locomoção?"
-    }
-  ],
+  "questionario": {
+    "usuario": [
+      {
+        "id": "nome",
+        "texto": "Nome",
+        "tipo": "texto"
+      },
+      {
+        "id": "diagnostico",
+        "texto": "A pessoa possui diagnóstico formal?",
+        "tipo": "unica",
+        "opcoes": [
+          "Sim",
+          "Não"
+        ]
+      },
+      {
+        "id": "faixaEtaria",
+        "texto": "Qual faixa etária?",
+        "tipo": "unica",
+        "opcoes": [
+          "1 - 9 anos",
+          "10 - 15 anos",
+          "15 - 18 anos",
+          "19 - 25 anos",
+          "25 - 30 anos",
+          "31 ou mais"
+        ]
+      },
+      {
+        "id": "saiAcompanhada",
+        "texto": "A pessoa sai acompanhada?",
+        "tipo": "unica",
+        "opcoes": [
+          "Sim",
+          "Não"
+        ]
+      },
+      {
+        "id": "dificuldadesLocomocao",
+        "texto": "Existem dificuldades de locomoção?",
+        "tipo": "texto"
+      },
+      {
+        "id": "recursosAcessibilidade",
+        "texto": "A pessoa utiliza recursos de acessibilidade?",
+        "tipo": "texto"
+      },
+      {
+        "id": "ambientesEvita",
+        "texto": "Quais ambientes costuma evitar?",
+        "tipo": "texto"
+      },
+      {
+        "id": "locaisFrequenta",
+        "texto": "Que tipo de local mais frequenta?",
+        "tipo": "multipla",
+        "opcoes": [
+          "Shopping",
+          "Restaurante",
+          "Parque",
+          "Cinema",
+          "Mercado"
+        ]
+      },
+      {
+        "id": "fatoresDesconforto",
+        "texto": "Quais fatores podem causar desconforto?",
+        "tipo": "multipla",
+        "opcoes": [
+          "Música alta",
+          "Iluminação forte",
+          "Grande movimentação de pessoas",
+          "Filas",
+          "Cheiros fortes"
+        ],
+        "outra": true
+      }
+    ],
+    "empresa": [
+      {
+        "id": "nomeEmpresa",
+        "texto": "Nome da empresa",
+        "tipo": "texto"
+      },
+      {
+        "id": "segmento",
+        "texto": "Segmento do estabelecimento",
+        "tipo": "unica",
+        "opcoes": [
+          "Restaurante",
+          "Shopping",
+          "Espaço de lazer",
+          "Cinema/Teatro",
+          "Loja",
+          "Clínica"
+        ],
+        "outra": true
+      },
+      {
+        "id": "funcionarios",
+        "texto": "Quantidade aproximada de funcionários",
+        "tipo": "unica",
+        "opcoes": [
+          "1 a 5",
+          "6 a 20",
+          "21 a 50",
+          "50 ou mais"
+        ]
+      },
+      {
+        "id": "cidadeEstado",
+        "texto": "Cidade/Estado",
+        "tipo": "texto"
+      },
+      {
+        "id": "redesSociais",
+        "texto": "Possui redes sociais ou site?",
+        "tipo": "texto"
+      },
+      {
+        "id": "possuiAdaptacoes",
+        "texto": "O estabelecimento possui adaptações para acessibilidade?",
+        "tipo": "unica",
+        "opcoes": [
+          "Sim",
+          "Não"
+        ]
+      },
+      {
+        "id": "adaptacoes",
+        "texto": "Quais adaptações o local oferece?",
+        "tipo": "multipla",
+        "opcoes": [
+          "Rampas de acesso",
+          "Banheiro adaptado",
+          "Elevador",
+          "Piso tátil",
+          "Cardápio acessível",
+          "Sinalização inclusiva",
+          "Ambiente silencioso",
+          "Espaço sensorial"
+        ],
+        "outra": true
+      },
+      {
+        "id": "recebeuClientes",
+        "texto": "O estabelecimento já recebeu clientes neurodivergentes ou pessoas com deficiência?",
+        "tipo": "unica",
+        "opcoes": [
+          "Frequentemente",
+          "Às vezes",
+          "Raramente",
+          "Nunca"
+        ]
+      },
+      {
+        "id": "treinamentoEquipe",
+        "texto": "A equipe possui treinamento para atendimento inclusivo?",
+        "tipo": "unica",
+        "opcoes": [
+          "Sim",
+          "Não"
+        ]
+      },
+      {
+        "id": "feedbackAcessibilidade",
+        "texto": "A empresa já recebeu feedback relacionado à acessibilidade?",
+        "tipo": "unica",
+        "opcoes": [
+          "Sim",
+          "Não"
+        ]
+      }
+    ]
+  },
   "termo": {
     "versao": "1.0",
     "atualizadoEm": "2026-11-26",

@@ -263,11 +263,6 @@ function aoEnviar(form, acao) {
   });
 }
 
-function marcarRadio(form, nome, valor) {
-  const opcao = $(`input[name="${CSS.escape(nome)}"][value="${CSS.escape(valor)}"]`, form);
-  if (opcao) opcao.checked = true;
-}
-
 // Várias telas na mesma página, trocadas pelo # do endereço (ex.: acesso.html#cadastro).
 // Cada <div data-modo="..." data-titulo="..."> é uma tela; a primeira é a padrão.
 function alternarModos(aoMudar) {
@@ -319,6 +314,7 @@ function montarLayout() {
     empresa: `<nav class="nav nav--empresa" aria-label="Navegação da empresa"><ul>
       ${link('empresa/meus-locais.html', 'Meus locais', 'meus-locais')}
       ${link('empresa/meus-locais.html#cadastro', 'Cadastrar local', 'cadastrar-local')}
+      ${link('empresa/meus-locais.html#questionario', 'Questionário', 'questionario')}
       ${link('empresa/meus-locais.html#mensagens', 'Mensagens', 'mensagens')}
     </ul></nav>
     <div class="cabecalho-direita">
@@ -327,6 +323,7 @@ function montarLayout() {
       ${ajuda([
         ['Meus locais', 'Veja e edite os espaços que você já publicou.'],
         ['Cadastrar local', 'Publique um novo espaço com descrição, foto e recursos de acessibilidade.'],
+        ['Questionário', 'Conte como o seu estabelecimento recebe pessoas com deficiência e neurodivergentes.'],
         ['Mensagens', 'Leia e responda às dúvidas dos usuários sobre seus locais.'],
         ['Sair', 'Encerra a sessão e apaga os dados guardados nesta aba.']
       ])}
@@ -879,27 +876,120 @@ async function adicionarTutelado(nome) {
   return novo;
 }
 
-// Questionário: tuteladoId vazio = respostas do próprio usuário.
-async function listarPerguntas() {
-  if (!MOCK) return chamarApi('/questionario');
-  return (await banco()).questionario;
+// Questionários do usuário e da empresa. As perguntas vêm do banco, cada uma com um tipo:
+// 'texto' (resposta escrita), 'unica' (escolhe uma opção) ou 'multipla' (marca várias).
+// "outra": true acrescenta o campo "Outra:" para escrever.
+async function listarPerguntas(tipo) {
+  if (!MOCK) return chamarApi(`/questionario/${tipo}`);
+  return (await banco()).questionario[tipo];
 }
 
+function perguntasHtml(perguntas) {
+  return perguntas.map((p) => {
+    const id = esc(p.id);
+    if (p.tipo === 'texto') {
+      return `
+      <div class="pergunta campo campo--branco">
+        <label for="q-${id}">${esc(p.texto)}</label>
+        <input type="text" id="q-${id}" name="${id}" maxlength="${LIMITES.texto}" required>
+      </div>`;
+    }
+    const simNao = p.opcoes.join() === 'Sim,Não'; // Sim/Não fica na mesma linha da pergunta
+    const entrada = p.tipo === 'unica' ? 'radio' : 'checkbox';
+    const obrigatoria = p.tipo === 'unica' && !p.outra ? ' required' : '';
+    return `
+      <fieldset class="pergunta${simNao ? '' : ' pergunta--lista'}">
+        <legend>${esc(p.texto)}</legend>
+        <div class="${simNao ? 'opcoes-radio' : 'opcoes-checkbox'}">
+          ${p.opcoes.map((o) => `<label><input type="${entrada}" name="${id}" value="${esc(o)}"${obrigatoria}> ${esc(o)}</label>`).join('')}
+        </div>
+        ${p.outra ? `<div class="campo campo--branco pergunta-outra"><label for="q-${id}-outra">Outra:</label><input type="text" id="q-${id}-outra" name="${id}Outra" maxlength="${LIMITES.nome}"></div>` : ''}
+      </fieldset>`;
+  }).join('');
+}
+
+// Lê as respostas do formulário: só aceita as perguntas e as opções do banco
+function lerRespostas(form, perguntas) {
+  const dados = new FormData(form);
+  const respostas = {};
+  perguntas.forEach((p) => {
+    const valores = dados.getAll(p.id).map((v) => String(v).trim());
+    const outra = p.outra ? String(dados.get(`${p.id}Outra`) || '').trim() : '';
+    if (p.tipo === 'texto') {
+      exigir(valores[0], `Responda: ${p.texto}`);
+      respostas[p.id] = valores[0];
+    } else {
+      const validas = valores.filter((v) => p.opcoes.includes(v));
+      if (p.tipo === 'unica' && !validas.length && !outra) throw new Error(`Responda: ${p.texto}`);
+      respostas[p.id] = p.tipo === 'unica' ? validas[0] || '' : validas;
+    }
+    if (outra) {
+      exigir(outra, '', LIMITES.nome);
+      respostas[`${p.id}Outra`] = outra;
+    }
+  });
+  return respostas;
+}
+
+// Marca no formulário as respostas já salvas
+function preencherRespostas(form, salvas) {
+  Object.entries(salvas || {}).forEach(([nome, valor]) => {
+    form.querySelectorAll(`[name="${CSS.escape(nome)}"]`).forEach((campo) => {
+      if (campo.type === 'radio' || campo.type === 'checkbox') campo.checked = [].concat(valor).includes(campo.value);
+      else campo.value = valor;
+    });
+  });
+}
+
+// Mostra uma pergunta por vez, com a barra de progresso em cima e "Próximo" embaixo.
+// Cada pergunta é conferida antes de avançar; na última, o botão conclui.
+function questionarioEmPassos(form, perguntas, aoConcluir) {
+  const caixas = [...form.querySelectorAll('.pergunta')];
+  const anterior = $('[data-anterior]', form);
+  const proximo = $('[data-proximo]', form);
+  const barra = $('[data-progresso-barra]', form);
+  let atual = 0;
+  form.noValidate = true; // quem confere é o lerRespostas(), passo a passo
+
+  const mostrar = (focar) => {
+    const ultima = atual === caixas.length - 1;
+    const porcentagem = Math.round(((atual + 1) / caixas.length) * 100);
+    caixas.forEach((caixa, i) => { caixa.hidden = i !== atual; });
+    $('[data-progresso-texto]', form).textContent = `Pergunta ${atual + 1} de ${caixas.length}`;
+    barra.style.width = `${porcentagem}%`;
+    barra.parentElement.setAttribute('aria-valuenow', porcentagem);
+    anterior.hidden = atual === 0;
+    proximo.innerHTML = ultima ? esc(proximo.dataset.concluir) : `Próximo ${icone('seta-direita')}`;
+    mostrarMensagem(form, '');
+    if (focar) $('input', caixas[atual])?.focus();
+  };
+
+  anterior.addEventListener('click', () => { atual -= 1; mostrar(true); });
+  aoEnviar(form, async () => {
+    lerRespostas(form, [perguntas[atual]]); // erro aqui aparece no formulário
+    if (atual < caixas.length - 1) {
+      atual += 1;
+      mostrar(true);
+      return;
+    }
+    await aoConcluir(lerRespostas(form, perguntas));
+  });
+  mostrar(false);
+}
+
+// Respostas do usuário (tuteladoId vazio) ou de um tutelado
 async function salvarQuestionario(respostas, tuteladoId) {
-  // Só aceita as perguntas do banco, com resposta "sim" ou "nao"
-  const ids = (await listarPerguntas()).map((p) => p.id);
-  const limpas = Object.fromEntries(Object.entries(respostas).filter(([k, v]) => ids.includes(k) && ['sim', 'nao'].includes(v)));
   if (!MOCK) {
     const caminho = tuteladoId
       ? `/usuarios/me/tutelados/${encodeURIComponent(tuteladoId)}/preferencias`
       : '/usuarios/me/preferencias';
-    return chamarApi(caminho, { metodo: 'PUT', corpo: limpas });
+    return chamarApi(caminho, { metodo: 'PUT', corpo: respostas });
   }
   const usuario = await buscarUsuario();
   alterarMemoria((m) => {
     m.usuario = tuteladoId
-      ? { ...m.usuario, tutelados: (usuario.tutelados || []).map((t) => (t.id === Number(tuteladoId) ? { ...t, preferencias: limpas } : t)) }
-      : { ...m.usuario, preferencias: limpas };
+      ? { ...m.usuario, tutelados: (usuario.tutelados || []).map((t) => (t.id === Number(tuteladoId) ? { ...t, preferencias: respostas } : t)) }
+      : { ...m.usuario, preferencias: respostas };
   });
 }
 
@@ -939,7 +1029,7 @@ Object.assign(TELAS, {
       formEditar.elements.nome.value = usuario.nome;
       formEditar.elements.email.value = usuario.email;
       formEditar.elements.dataNascimento.value = usuario.dataNascimento || '';
-      marcarRadio(formEditar, 'tutor', usuario.tutor ? 'sim' : 'nao');
+      preencherRespostas(formEditar, { tutor: usuario.tutor ? 'sim' : 'nao' });
     };
 
     campoFoto.addEventListener('change', () => {
@@ -982,32 +1072,20 @@ Object.assign(TELAS, {
     await Promise.all([carregar(), this.preferencias()]);
   },
 
-  // Questionário de preferências (parte do perfil: #preferencias ou ?tutelado=1#preferencias)
+  // Questionário (parte do perfil: #preferencias ou ?tutelado=1#preferencias)
   async preferencias() {
     const form = $('#form-questionario');
     const tuteladoId = parametro('tutelado');
-    aoEnviar(form, async (respostas) => {
+    const [perguntas, usuario] = await Promise.all([listarPerguntas('usuario'), buscarUsuario()]);
+    $('#lista-perguntas').innerHTML = perguntasHtml(perguntas);
+    const tutelado = tuteladoId && (usuario.tutelados || []).find((t) => t.id === Number(tuteladoId));
+    if (tutelado) $('#titulo-questionario').textContent = `Questionário de ${tutelado.nome}`;
+    const pessoa = tutelado || usuario;
+    preencherRespostas(form, { nome: pessoa.nome, ...pessoa.preferencias });
+    questionarioEmPassos(form, perguntas, async (respostas) => {
       await salvarQuestionario(respostas, tuteladoId);
       ir('perfil.html');
     });
-    const [perguntas, usuario] = await Promise.all([listarPerguntas(), buscarUsuario()]);
-    // O "name" de cada grupo é o id da pergunta: { sonsAltos: 'sim', ... }
-    $('#lista-perguntas').innerHTML = perguntas.map((p) => `
-      <fieldset class="pergunta">
-        <legend>${esc(p.texto)}</legend>
-        <div class="opcoes-radio">
-          <label><input type="radio" name="${esc(p.id)}" value="sim" required> Sim</label>
-          <label><input type="radio" name="${esc(p.id)}" value="nao"> Não</label>
-        </div>
-      </fieldset>`).join('');
-
-    let salvas = usuario.preferencias || {};
-    const tutelado = tuteladoId && (usuario.tutelados || []).find((t) => t.id === Number(tuteladoId));
-    if (tutelado) {
-      $('#titulo-questionario').textContent = `Preferências de ${tutelado.nome}`;
-      salvas = tutelado.preferencias || {};
-    }
-    Object.entries(salvas).forEach(([pergunta, resposta]) => marcarRadio(form, pergunta, resposta));
   }
 });
 
@@ -1038,6 +1116,11 @@ async function cadastrarEmpresa({ aceiteTermos, ...dados }) {
 async function buscarEmpresa() {
   if (!MOCK) return chamarApi('/empresas/me');
   return { ...(await banco()).empresa, ...memoria().empresa };
+}
+
+async function salvarQuestionarioEmpresa(respostas) {
+  if (!MOCK) return chamarApi('/empresas/me/questionario', { metodo: 'PUT', corpo: respostas });
+  alterarMemoria((m) => { m.empresa = { ...m.empresa, questionario: respostas }; });
 }
 
 async function listarLocaisDaEmpresa() {
@@ -1084,11 +1167,11 @@ Object.assign(TELAS, {
     });
     aoEnviar($('#form-cadastro-empresa'), async (dados) => {
       await cadastrarEmpresa(dados);
-      ir('meus-locais.html#cadastro');
+      ir('meus-locais.html#questionario');
     });
   },
 
-  // ---------- meus-locais.html (#lista | #cadastro | #mensagens; ?id=1#cadastro edita; ?publicado=1) ----------
+  // ---------- meus-locais.html (#lista | #cadastro | #questionario | #mensagens; ?id=1#cadastro edita; ?publicado=1) ----------
   async 'meus-locais'() {
     $('#alerta-publicado').hidden = parametro('publicado') !== '1';
     if (parametro('id')) {
@@ -1098,6 +1181,7 @@ Object.assign(TELAS, {
     alternarModos();
     const formulario = this.formularioLocal();
     const caixa = this.caixaMensagens().catch((erro) => falhou($('#lista-conversas'), erro));
+    const questionario = this.questionarioEmpresa().catch((erro) => falhou($('#lista-perguntas-empresa'), erro));
     const [locais, conversas] = await Promise.all([listarLocaisDaEmpresa(), listarConversas()]);
 
     $('#lista-locais-empresa').innerHTML = locais.length
@@ -1130,7 +1214,19 @@ Object.assign(TELAS, {
     $('#ultima-mensagem').innerHTML = recente
       ? `<strong>${esc(recente.usuario.nome)} · ${esc(formatarHora(recente.ultima.dataHora))}</strong> "${esc(recente.ultima.texto)}"`
       : 'Nenhuma mensagem por enquanto.';
-    await Promise.all([formulario, caixa]);
+    await Promise.all([formulario, caixa, questionario]);
+  },
+
+  // Questionário da empresa (parte da tela meus-locais: #questionario)
+  async questionarioEmpresa() {
+    const form = $('#form-questionario-empresa');
+    const [perguntas, empresa] = await Promise.all([listarPerguntas('empresa'), buscarEmpresa()]);
+    $('#lista-perguntas-empresa').innerHTML = perguntasHtml(perguntas);
+    preencherRespostas(form, { nomeEmpresa: empresa.nome, ...empresa.questionario });
+    questionarioEmPassos(form, perguntas, async (respostas) => {
+      await salvarQuestionarioEmpresa(respostas);
+      ir('meus-locais.html');
+    });
   },
 
   // Formulário "Cadastre seu local" (parte da tela meus-locais: #cadastro)

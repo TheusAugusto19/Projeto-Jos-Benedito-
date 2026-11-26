@@ -11,7 +11,7 @@
 </head>
 <body data-pagina="meus-locais" data-area="empresa" data-nav="meus-locais">
     <main class="container">
-        <!-- meus-locais.html | #cadastro (?id=1#cadastro edita) | #mensagens (?conversa=1#mensagens) -->
+        <!-- meus-locais.html | #cadastro (?id=1#cadastro edita) | #questionario | #mensagens (?conversa=1#mensagens) -->
         <div data-modo="lista" data-titulo="Meus locais" data-nav="meus-locais">
             <div class="linha-voltar">
                 <a href="acesso.html" class="link-voltar" data-voltar><span data-icone="seta-esquerda"></span> Voltar</a>
@@ -145,6 +145,39 @@
                     </section>
                 </aside>
             </div>
+        </div>
+
+        <div data-modo="questionario" data-titulo="Questionário da empresa" data-nav="questionario" hidden>
+            <div class="linha-voltar">
+                <a href="#lista" class="link-voltar"><span data-icone="seta-esquerda"></span> Voltar</a>
+                <span class="trilha">SenseWay / Área da empresa</span>
+            </div>
+
+            <div class="topo-pagina topo-pagina--empresa">
+                <span class="sobretitulo">Área da empresa</span>
+                <h1>Questionário da empresa</h1>
+                <p>Conte como o seu estabelecimento recebe pessoas com deficiência e neurodivergentes.</p>
+            </div>
+
+            <section class="cartao questionario" aria-labelledby="titulo-questionario-empresa">
+                <h2 id="titulo-questionario-empresa">Sobre o estabelecimento</h2>
+                <p class="texto-suave espaco-abaixo">Responda uma pergunta por vez. Você pode mudar as respostas quando quiser.</p>
+                <form id="form-questionario-empresa" class="formulario" action="#" method="post">
+                    <div class="progresso">
+                        <p class="progresso-texto" data-progresso-texto>Carregando perguntas...</p>
+                        <div class="progresso-barra" role="progressbar" aria-label="Progresso do questionário" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-progresso-barra></span></div>
+                    </div>
+                    <!-- As perguntas vêm do banco (data/banco.json, "questionario.empresa"), uma por vez -->
+                    <div id="lista-perguntas-empresa" class="lista-perguntas">
+                        <p class="carregando">Carregando perguntas...</p>
+                    </div>
+                    <p class="mensagem-form" data-mensagem role="alert"></p>
+                    <div class="passos-botoes">
+                        <button type="button" class="btn btn--secundario" data-anterior hidden><span data-icone="seta-esquerda"></span> Anterior</button>
+                        <button type="submit" class="btn btn--primario btn--largo" data-proximo data-concluir="Salvar respostas">Próximo</button>
+                    </div>
+                </form>
+            </section>
         </div>
 
         <div data-modo="mensagens" data-titulo="Mensagens dos usuários" data-nav="mensagens" hidden>

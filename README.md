@@ -57,11 +57,12 @@ Cada página agrupa telas que andam juntas. Cada tela é um `<div data-modo="...
 | `pages/perfil.html` | Meu perfil |
 | `pages/perfil.html#editar` | Editar dados pessoais e foto |
 | `pages/perfil.html#tutelado` | Adicionar tutelado |
-| `pages/perfil.html#preferencias` | Questionário de preferências (`?tutelado=1#preferencias` para um tutelado) |
+| `pages/perfil.html#preferencias` | Questionário do usuário (`?tutelado=1#preferencias` para um tutelado) |
 | `empresa/acesso.html` | Entrar (empresa) |
 | `empresa/acesso.html#cadastro` | Criar conta da empresa (com o termo de dados) |
 | `empresa/meus-locais.html` | Meus locais |
 | `empresa/meus-locais.html#cadastro` | Cadastrar local (`?id=1#cadastro` para editar) |
+| `empresa/meus-locais.html#questionario` | Questionário da empresa |
 | `empresa/meus-locais.html#mensagens` | Caixa de mensagens |
 
 ### Mapa de navegação
@@ -81,7 +82,8 @@ flowchart LR
   perfil --> tutelado
   perfil --> avaliacoes
   empEntrar[Empresa: entrar] --> meusLocais[Meus locais]
-  empCadastro[Empresa: criar conta + termo] --> cadLocal[Cadastrar local] --> meusLocais
+  empCadastro[Empresa: criar conta + termo] --> questEmpresa[Questionário da empresa] --> meusLocais
+  meusLocais --> questEmpresa
   meusLocais --> cadLocal
   meusLocais --> mensagens[Mensagens]
 ```
@@ -120,7 +122,7 @@ As cores ficam no topo (`:root`): mudar a cor da marca é uma linha. Depois vêm
 | `favoritos` | Ids dos locais salvos |
 | `avaliacoes` | Avaliações enviadas |
 | `conversas` | Mensagens entre usuários e empresas |
-| `questionario` | Perguntas de preferências |
+| `questionario` | Perguntas do questionário do usuário (`usuario`) e da empresa (`empresa`), cada uma do tipo `texto`, `unica` ou `multipla`; `"outra": true` acrescenta o campo "Outra:" |
 | `termo` | Texto e versão do Termo de Aceite e Consentimento |
 
 Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta) com o nome do campo `foto`; sem a foto, aparece uma imagem padrão.
@@ -141,7 +143,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 - **Avaliações:** formulário com local, experiência, "local acessível?", "muitos ruídos?" e nota de 1 a 5 estrelas. A lista mostra as avaliações enviadas.
 - **Perfil:** mostra os dados e permite editar dados e foto, com prévia.
 - **Tutelados:** adicionar e responder as preferências de cada um.
-- **Questionário de preferências:** sensibilidade auditiva, textura, luzes fortes e locomoção. As respostas já salvas aparecem marcadas.
+- **Questionário:** nome, diagnóstico formal, faixa etária, se sai acompanhada, locomoção, recursos de acessibilidade, ambientes que evita, locais que frequenta e fatores de desconforto. Uma pergunta por vez, com barra de progresso, botões "Anterior" e "Próximo", e cada resposta conferida antes de avançar. Vale para o usuário e para cada tutelado, e as respostas já salvas aparecem marcadas.
 - **Privacidade e dados:** mostra a versão e a data do termo aceito, com o botão "Revogar consentimento e excluir conta".
 - **Sair:** encerra a sessão.
 
@@ -151,6 +153,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 - **Meus locais:** cartões com categoria, cidade, foto, descrição, link "ver página" e "Editar local".
 - **Cadastrar e editar local:** nome, categoria, cidade, descrição, recursos de acessibilidade e foto (escolher ou arrastar e soltar), com **prévia ao vivo** do cartão.
 - **Aviso de publicação:** aparece "Local publicado" depois de salvar.
+- **Questionário da empresa:** aparece logo depois do cadastro e fica no menu, no mesmo formato de uma pergunta por vez. Pergunta segmento, funcionários, cidade, redes sociais, adaptações de acessibilidade, experiência com clientes neurodivergentes ou com deficiência, treinamento da equipe e feedbacks recebidos.
 - **Mensagens:** lista de conversas com busca por nome e filtro por local, e chat para responder. A última mensagem aparece no painel.
 - **Sair:** no cabeçalho, encerra a sessão.
 
@@ -214,7 +217,7 @@ Tudo o que chega ao navegador pode ser visto e alterado pelo F12. As proteções
 | Verificação por e-mail na troca de senha | A nova senha só é aceita com o código de 6 números enviado por e-mail (gerado e conferido pelo back-end). O modo de teste não envia e-mail e aceita qualquer código de 6 números. |
 | Validação de dados | E-mail válido, campos obrigatórios e limite de tamanho (nome 120, e-mail 254, senha 128, textos 2000). |
 | Fotos | Só JPG, PNG ou WEBP de até 5 MB. |
-| Questionário | Só aceita as perguntas do banco, com resposta "sim" ou "não". |
+| Questionários | Só aceitam as perguntas e as opções do banco; respostas escritas com limite de tamanho. |
 | Locais da empresa | Uma empresa só edita os próprios locais. |
 | Consentimento (LGPD) | Aceite obrigatório e desmarcado por padrão, registro de versão, data e hora, e exclusão de conta pelo próprio titular. |
 | Sessão no servidor | No modo API, a sessão vai em cookie (`credentials: 'include'`) e uma resposta **401** leva de volta ao login. |
@@ -234,3 +237,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.4 | Botão "Área da empresa" retirado do menu do usuário (a empresa entra pelo rodapé ou pelo link na tela de login) |
 | 1.5 | Troca de senha com verificação por código enviado por e-mail; pergunta repetida sobre sons altos retirada do questionário; texto das perguntas dentro do quadro no celular |
 | 1.6 | Fonte Inter hospedada no próprio site (sem Google Fonts); registro duplicado do aceite do termo retirado; README sem a lista de pendências do back-end e sem as rotas da API; modo de teste simplificado (sessão sem prazo no navegador, código de nova senha sem simulação de hash e tentativas, entrada dos blocos só com CSS) |
+| 1.7 | Questionários do formulário de levantamento de requisitos: o do usuário (e tutelados) substitui o antigo, e a empresa ganha o seu, logo após o cadastro e no menu; uma pergunta por vez, com barra de progresso e botão "Próximo" |
