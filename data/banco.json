@@ -212,12 +212,20 @@
       {
         "id": "dificuldadesLocomocao",
         "texto": "Existem dificuldades de locomoção?",
-        "tipo": "texto"
+        "tipo": "unica",
+        "opcoes": [
+          "Sim",
+          "Não"
+        ]
       },
       {
         "id": "recursosAcessibilidade",
         "texto": "A pessoa utiliza recursos de acessibilidade?",
-        "tipo": "texto"
+        "tipo": "unica",
+        "opcoes": [
+          "Sim",
+          "Não"
+        ]
       },
       {
         "id": "ambientesEvita",
@@ -343,7 +351,11 @@
         "opcoes": [
           "Sim",
           "Não"
-        ]
+        ],
+        "seSim": {
+          "id": "feedbackComentarios",
+          "texto": "Caso sim, quais foram os principais comentários ou sugestões?"
+        }
       }
     ]
   },

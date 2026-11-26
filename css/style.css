@@ -1301,6 +1301,11 @@ input[type='checkbox'] {
   margin-top: 10px;
 }
 
+.pergunta-extra {
+  clear: both;
+  padding-top: 12px;
+}
+
 /* Questionário em passos: uma pergunta por vez */
 .questionario .pergunta {
   padding: 18px;

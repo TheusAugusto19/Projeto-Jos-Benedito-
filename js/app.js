@@ -878,7 +878,8 @@ async function adicionarTutelado(nome) {
 
 // Questionários do usuário e da empresa. As perguntas vêm do banco, cada uma com um tipo:
 // 'texto' (resposta escrita), 'unica' (escolhe uma opção) ou 'multipla' (marca várias).
-// "outra": true acrescenta o campo "Outra:" para escrever.
+// "outra": true acrescenta o campo "Outra:" para escrever, e "seSim" abre uma caixa
+// para escrever só quando a resposta é "Sim".
 async function listarPerguntas(tipo) {
   if (!MOCK) return chamarApi(`/questionario/${tipo}`);
   return (await banco()).questionario[tipo];
@@ -903,6 +904,7 @@ function perguntasHtml(perguntas) {
         <div class="${simNao ? 'opcoes-radio' : 'opcoes-checkbox'}">
           ${p.opcoes.map((o) => `<label><input type="${entrada}" name="${id}" value="${esc(o)}"${obrigatoria}> ${esc(o)}</label>`).join('')}
         </div>
+        ${p.seSim ? `<div class="campo campo--branco pergunta-extra" data-se-sim="${id}" hidden><label for="q-${esc(p.seSim.id)}">${esc(p.seSim.texto)}</label><textarea id="q-${esc(p.seSim.id)}" name="${esc(p.seSim.id)}" maxlength="${LIMITES.texto}"></textarea></div>` : ''}
         ${p.outra ? `<div class="campo campo--branco pergunta-outra"><label for="q-${id}-outra">Outra:</label><input type="text" id="q-${id}-outra" name="${id}Outra" maxlength="${LIMITES.nome}"></div>` : ''}
       </fieldset>`;
   }).join('');
@@ -922,6 +924,11 @@ function lerRespostas(form, perguntas) {
       const validas = valores.filter((v) => p.opcoes.includes(v));
       if (p.tipo === 'unica' && !validas.length && !outra) throw new Error(`Responda: ${p.texto}`);
       respostas[p.id] = p.tipo === 'unica' ? validas[0] || '' : validas;
+    }
+    if (p.seSim && respostas[p.id] === 'Sim') {
+      const extra = String(dados.get(p.seSim.id) || '').trim();
+      exigir(extra, `Responda: ${p.seSim.texto}`);
+      respostas[p.seSim.id] = extra;
     }
     if (outra) {
       exigir(outra, '', LIMITES.nome);
@@ -963,6 +970,14 @@ function questionarioEmPassos(form, perguntas, aoConcluir) {
     mostrarMensagem(form, '');
     if (focar) $('input', caixas[atual])?.focus();
   };
+
+  // Caixa "Caso sim..." aparece só quando a resposta marcada é "Sim"
+  const atualizarCaixasSeSim = () => form.querySelectorAll('[data-se-sim]').forEach((caixa) => {
+    caixa.hidden = !$(`[name="${CSS.escape(caixa.dataset.seSim)}"][value="Sim"]`, form)?.checked;
+  });
+  form.addEventListener('change', atualizarCaixasSeSim);
+  form.addEventListener('input', () => mostrarMensagem(form, '')); // aviso some ao responder
+  atualizarCaixasSeSim();
 
   anterior.addEventListener('click', () => { atual -= 1; mostrar(true); });
   aoEnviar(form, async () => {

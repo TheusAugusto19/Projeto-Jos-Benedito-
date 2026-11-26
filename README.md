@@ -122,7 +122,7 @@ As cores ficam no topo (`:root`): mudar a cor da marca é uma linha. Depois vêm
 | `favoritos` | Ids dos locais salvos |
 | `avaliacoes` | Avaliações enviadas |
 | `conversas` | Mensagens entre usuários e empresas |
-| `questionario` | Perguntas do questionário do usuário (`usuario`) e da empresa (`empresa`), cada uma do tipo `texto`, `unica` ou `multipla`; `"outra": true` acrescenta o campo "Outra:" |
+| `questionario` | Perguntas do questionário do usuário (`usuario`) e da empresa (`empresa`), cada uma do tipo `texto`, `unica` ou `multipla`; `"outra": true` acrescenta o campo "Outra:" e `"seSim"` abre uma caixa para escrever quando a resposta é "Sim" |
 | `termo` | Texto e versão do Termo de Aceite e Consentimento |
 
 Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta) com o nome do campo `foto`; sem a foto, aparece uma imagem padrão.
@@ -153,7 +153,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 - **Meus locais:** cartões com categoria, cidade, foto, descrição, link "ver página" e "Editar local".
 - **Cadastrar e editar local:** nome, categoria, cidade, descrição, recursos de acessibilidade e foto (escolher ou arrastar e soltar), com **prévia ao vivo** do cartão.
 - **Aviso de publicação:** aparece "Local publicado" depois de salvar.
-- **Questionário da empresa:** aparece logo depois do cadastro e fica no menu, no mesmo formato de uma pergunta por vez. Pergunta segmento, funcionários, cidade, redes sociais, adaptações de acessibilidade, experiência com clientes neurodivergentes ou com deficiência, treinamento da equipe e feedbacks recebidos.
+- **Questionário da empresa:** aparece logo depois do cadastro e fica no menu, no mesmo formato de uma pergunta por vez. Pergunta segmento, funcionários, cidade, redes sociais, adaptações de acessibilidade, experiência com clientes neurodivergentes ou com deficiência, treinamento da equipe e feedbacks recebidos (se "Sim", abre uma caixa para escrever os principais comentários ou sugestões).
 - **Mensagens:** lista de conversas com busca por nome e filtro por local, e chat para responder. A última mensagem aparece no painel.
 - **Sair:** no cabeçalho, encerra a sessão.
 
@@ -238,3 +238,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.5 | Troca de senha com verificação por código enviado por e-mail; pergunta repetida sobre sons altos retirada do questionário; texto das perguntas dentro do quadro no celular |
 | 1.6 | Fonte Inter hospedada no próprio site (sem Google Fonts); registro duplicado do aceite do termo retirado; README sem a lista de pendências do back-end e sem as rotas da API; modo de teste simplificado (sessão sem prazo no navegador, código de nova senha sem simulação de hash e tentativas, entrada dos blocos só com CSS) |
 | 1.7 | Questionários do formulário de levantamento de requisitos: o do usuário (e tutelados) substitui o antigo, e a empresa ganha o seu, logo após o cadastro e no menu; uma pergunta por vez, com barra de progresso e botão "Próximo" |
+| 1.8 | "Existem dificuldades de locomoção?" e "A pessoa utiliza recursos de acessibilidade?" passam a ser Sim ou Não; na empresa, quem responde "Sim" ao feedback de acessibilidade escreve os principais comentários ou sugestões |
