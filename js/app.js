@@ -333,8 +333,7 @@ function montarLayout() {
     </ul></nav><span></span>`
   };
 
-  const naInicio = document.body.dataset.pagina === 'inicio';
-  const dicaMarca = naInicio ? 'Você está na página inicial' : 'Voltar para a página inicial';
+  const dicaMarca = 'Voltar para a página inicial'; // a página inicial (index.html) tem cabeçalho próprio
   const cabecalho = `<header class="cabecalho container">
     <a href="${rota('index.html')}" class="marca" aria-label="SenseWay: ${dicaMarca.toLowerCase()}" data-dica="${dicaMarca}">
       <img src="${rota('img/logoSenseWay.jpeg')}" alt="" class="marca-logo"><span class="marca-nome">SenseWay</span>

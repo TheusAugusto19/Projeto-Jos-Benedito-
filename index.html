@@ -1,54 +1,250 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' http://localhost:3000; object-src 'none'; base-uri 'self'; form-action 'self'">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="description" content="Encontre locais acessíveis e confortáveis para você se sentir bem.">
-    <title>SenseWay — lugares para se sentir bem</title>
-    <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' http://localhost:3000; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Encontre locais acessíveis e confortáveis para você se sentir bem.">
+  <title>SenseWay — Conecta você a lugares melhores para todos</title>
+  <link rel="stylesheet" href="css/landing.css">
 </head>
-<body data-pagina="inicio" data-area="publico">
-    <main class="container">
-        <p class="titulo-secundario">SenseWay — lugares para se sentir bem</p>
-        <p class="texto-suave">Um mapa mais inclusivo começa com você.</p>
+<body>
 
-        <section class="hero painel-lilas" aria-labelledby="titulo-inicio">
-            <div class="hero-texto">
-                <span class="sobretitulo">Acessibilidade para todos</span>
-                <h1 id="titulo-inicio">Bem-vindo ao SenseWay!</h1>
-                <p>Encontre locais acessíveis e confortáveis para você se sentir bem em qualquer lugar.</p>
-                <div class="grupo-botoes">
-                    <a href="pages/acesso.html" class="btn btn--primario">Entrar</a>
-                    <a href="pages/acesso.html#cadastro" class="btn btn--secundario">Cadastrar</a>
-                </div>
-            </div>
+  <!-- Cabeçalho -->
+  <header>
+    <div class="container nav-wrapper">
+      <a href="index.html" class="brand" aria-label="Página inicial SenseWay">
+        <div class="brand-icon">
+          <!-- Ícone estilizado remetendo ao pin de localização inclusivo -->
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2C7.58 2 4 5.58 4 10C4 15.25 12 22 12 22C12 22 20 15.25 20 10C20 5.58 16.42 2 12 2Z" stroke="url(#sw-grad)" stroke-width="2.2"/>
+            <circle cx="12" cy="9.5" r="2.5" fill="#5B4597"/>
+            <defs>
+              <linearGradient id="sw-grad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1B75BC"/>
+                <stop offset="0.5" stop-color="#2BB673"/>
+                <stop offset="1" stop-color="#662D91"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <span class="brand-name"><span class="sense">Sense</span><span class="way">Way</span></span>
+      </a>
 
-            <aside class="cartao hero-cartao" aria-labelledby="titulo-empresa">
-                <img src="img/logoSenseWay.jpeg" alt="Logo do SenseWay" class="hero-logo">
-                <h2 id="titulo-empresa">Seu local pode fazer parte.</h2>
-                <p class="texto-suave">Cadastre sua empresa, apresente seu espaço com descrição e foto e receba mensagens dos usuários.</p>
-                <a href="empresa/acesso.html#cadastro" class="btn btn--primario btn--bloco">Cadastrar minha empresa</a>
-            </aside>
-        </section>
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#sobre">Sobre nós</a>
+        <a href="#como-funciona">Como funciona</a>
+        <a href="#para-voce">Para usuários</a>
+        <a href="#para-empresas">Para empresas</a>
+        <a href="#acessibilidade">Acessibilidade e LGPD</a>
+      </nav>
 
-        <section class="destaques" aria-label="O que você pode fazer no SenseWay">
-            <a href="pages/locais.html" class="cartao">
-                <h2>Encontre seu próximo lugar</h2>
-                <p class="texto-suave">Descubra espaços com informações sobre acessibilidade e conforto sensorial.</p>
-            </a>
-            <a href="pages/avaliacoes.html#nova" class="cartao">
-                <h2>Compartilhe sua experiência</h2>
-                <p class="texto-suave">Avalie os locais que você visitou e contribua com a comunidade.</p>
-            </a>
-            <a href="pages/perfil.html" class="cartao">
-                <h2>Personalize suas sugestões</h2>
-                <p class="texto-suave">Cadastre seu perfil e as necessidades do seu tutelado.</p>
-            </a>
-        </section>
-    </main>
+      <div class="nav-actions">
+        <button type="button" class="btn-theme" id="themeToggle" aria-label="Alternar tema escuro">
+          Modo escuro
+        </button>
+        <a href="pages/acesso.html" class="btn btn-primary">Acessar plataforma</a>
+      </div>
+    </div>
+  </header>
 
-    <script type="module" src="js/app.js"></script>
+  <main class="container">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-subtitle-top">
+        <h2>SenseWay — lugares para se sentir bem</h2>
+        <p>Um mapa mais inclusivo começa com você.</p>
+      </div>
+
+      <div class="hero-banner">
+        <div class="hero-content">
+          <span class="badge">Acessibilidade para todos</span>
+          <h1>Conecta você a lugares melhores e sensorialmente acolhedores.</h1>
+          <p>
+            Descubra restaurantes, parques, cinemas, lojas e espaços preparados para pessoas com Transtorno do Espectro Autista (TEA) e deficiências físicas, visuais ou auditivas — antes mesmo de sair de casa.
+          </p>
+          <div class="hero-buttons">
+            <a href="pages/locais.html" class="btn btn-primary">Explorar locais</a>
+            <a href="#sobre" class="btn btn-outline">Conheça nossa missão</a>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-card-logo">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2C7.58 2 4 5.58 4 10C4 15.25 12 22 12 22C12 22 20 15.25 20 10C20 5.58 16.42 2 12 2Z" stroke="#5B4597" stroke-width="2"/>
+              <path d="M9 10.5L11 12.5L15 8.5" stroke="#2BB673" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h3>Seu local pode fazer parte.</h3>
+          <p>
+            Cadastre sua empresa, apresente os recursos de acessibilidade do seu espaço e responda às dúvidas dos visitantes com transparência.
+          </p>
+          <a href="empresa/acesso.html#cadastro" class="btn btn-primary">Cadastrar minha empresa</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Pilares (Alinhado aos cards da página inicial) -->
+    <section id="como-funciona">
+      <div class="grid-3">
+        <article class="card">
+          <div class="icon-pill" aria-hidden="true">📍</div>
+          <h3>Encontre seu próximo lugar</h3>
+          <p>
+            Descubra espaços públicos e privados com informações detalhadas sobre nível de ruído, iluminação, lotação e acessibilidade física.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="icon-pill" aria-hidden="true">⭐</div>
+          <h3>Compartilhe sua experiência</h3>
+          <p>
+            Avalie os locais que você visitou com notas e relatos reais, ajudando outras pessoas e famílias a evitarem sobrecargas sensoriais.
+          </p>
+        </article>
+
+        <article class="card">
+          <div class="icon-pill" aria-hidden="true">🧩</div>
+          <h3>Personalize suas sugestões</h3>
+          <p>
+            Crie seu perfil e cadastre as preferências sensoriais e necessidades de acessibilidade suas ou de quem você acompanha.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Sobre Nós / Institucional -->
+    <section id="sobre">
+      <div class="about-box">
+        <div class="about-text">
+          <span class="badge">Sobre o SenseWay</span>
+          <h2>Por que criamos uma rede colaborativa de conforto sensorial?</h2>
+          <p>
+            Sair para passear, ir a um restaurante ou frequentar espaços de lazer deveria ser uma experiência tranquila para todos. No entanto, ambientes com música alta, luzes intensas, grande movimentação de pessoas ou falta de adaptações físicas ainda geram crises sensoriais e barreiras no dia a dia.
+          </p>
+          <p>
+            O <strong>SenseWay</strong> nasceu para preencher essa lacuna de informação prévia. Cruzamos o perfil sensorial individual de cada usuário com avaliações reais da comunidade e recursos informados pelos estabelecimentos, promovendo autonomia, inclusão social e previsibilidade para cada passeio.
+          </p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-number">2,4 milhões</span>
+            <span class="stat-label">de pessoas diagnosticadas com TEA no Brasil (IBGE) que se beneficiam de ambientes sensorialmente previsíveis.</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number">14,4 milhões</span>
+            <span class="stat-label">de brasileiros com algum tipo de deficiência que buscam espaços verdadeiramente acessíveis.</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number">100% foco no bem-estar</span>
+            <span class="stat-label">Recomendações baseadas em conforto auditivo, visual, tátil e mobilidade.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Soluções para Usuários e Empresas -->
+    <section>
+      <div class="section-header">
+        <span class="badge">Uma plataforma, dois propósitos</span>
+        <h2>Feito para quem busca acolhimento e para quem deseja acolher</h2>
+        <p>Conectamos visitantes e estabelecimentos por meio de informações claras, diálogo direto e respeito às individualidades.</p>
+      </div>
+
+      <div class="dual-grid">
+        <!-- Para Usuários e Famílias -->
+        <article class="audience-card" id="para-voce">
+          <div>
+            <span class="badge">Para usuários e responsáveis</span>
+            <h3>Planeje passeios com segurança e tranquilidade</h3>
+            <p>
+              Ideal para pessoas neurodivergentes, pessoas com deficiência (física, visual ou auditiva) e familiares ou acompanhantes.
+            </p>
+            <ul class="feature-list">
+              <li><strong>Busca inteligente por perfil:</strong> resultados ordenados pela compatibilidade com suas sensibilidades (sons, luzes, texturas e locomoção).</li>
+              <li><strong>Gestão de pessoas vinculadas:</strong> cadastre perfis individuais para filhos, familiares ou pessoas acompanhadas.</li>
+              <li><strong>Avaliações transparentes:</strong> saiba o que é declarado pela empresa e o que foi vivenciado por outros usuários.</li>
+              <li><strong>Canal direto com o local:</strong> tire dúvidas sobre horários mais calmos, degraus ou adaptações antes de ir.</li>
+            </ul>
+          </div>
+          <a href="pages/acesso.html#cadastro" class="btn btn-primary">Criar minha conta gratuita</a>
+        </article>
+
+        <!-- Para Empresas -->
+        <article class="audience-card highlight" id="para-empresas">
+          <div>
+            <span class="badge">Para empresas e estabelecimentos</span>
+            <h3>Mostre que o seu espaço está preparado para receber todos</h3>
+            <p>
+              Restaurantes, cafés, parques, cinemas, clínicas, lojas e hospedagens ganham visibilidade junto a um público que valoriza o cuidado e a inclusão.
+            </p>
+            <ul class="feature-list">
+              <li><strong>Vitrine de acessibilidade:</strong> destaque rampas, banheiros adaptados, piso tátil, sinalização inclusiva, áreas silenciosas e espaços sensoriais.</li>
+              <li><strong>Informação clara evita imprevistos:</strong> apresente fotos e detalhes reais do ambiente para que o cliente saiba exatamente o que esperar.</li>
+              <li><strong>Atendimento humanizado:</strong> receba e responda mensagens privadas de visitantes diretamente pelo painel da empresa.</li>
+              <li><strong>Evolução contínua:</strong> acompanhe feedbacks construtivos para tornar seu estabelecimento cada vez mais inclusivo.</li>
+            </ul>
+          </div>
+          <a href="empresa/acesso.html#cadastro" class="btn btn-outline">Cadastrar meu estabelecimento</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Compromisso com Acessibilidade Digital e Segurança -->
+    <section id="acessibilidade">
+      <div class="trust-banner">
+        <div class="section-header section-header--colado">
+          <span class="badge">Compromisso técnico e ético</span>
+          <h2>Acessibilidade digital e privacidade em primeiro lugar</h2>
+          <p>
+            O SenseWay foi projetado desde a base para oferecer uma navegação leve, previsível e segura para todos os perfis de uso.
+          </p>
+        </div>
+
+        <div class="trust-grid">
+          <div class="trust-item">
+            <h4>Baixa carga sensorial</h4>
+            <p>Interface limpa, sem sons automáticos ou animações excessivas, com suporte a modo escuro e paletas adaptadas para daltonismo.</p>
+          </div>
+          <div class="trust-item">
+            <h4>Tradução em Libras</h4>
+            <p>Integração preparada para o VLibras, traduzindo conteúdos da plataforma para a Língua Brasileira de Sinais via avatar 3D.</p>
+          </div>
+          <div class="trust-item">
+            <h4>Interação simplificada</h4>
+            <p>Botões amplos e bem espaçados, sem gestos complexos ou limites de tempo, facilitando o uso por pessoas com mobilidade reduzida.</p>
+          </div>
+          <div class="trust-item">
+            <h4>Privacidade e LGPD</h4>
+            <p>Os dados do perfil sensorial são protegidos por criptografia de ponta a ponta no dispositivo, garantindo sigilo total ao usuário.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rodapé (Alinhado ao rodapé do protótipo) -->
+  <footer>
+    <div class="container">
+      <div class="footer-card">
+        <div class="footer-info">
+          <h3>SenseWay</h3>
+          <p>Acessibilidade e conforto em cada local • Uma comunidade por experiências mais inclusivas.</p>
+        </div>
+
+        <div class="footer-links">
+          <a href="#sobre">Sobre nós</a>
+          <a href="empresa/acesso.html#cadastro">Cadastrar empresa</a>
+          <a href="empresa/meus-locais.html#cadastro">Cadastrar local</a>
+          <a href="pages/acesso.html" class="btn btn-outline">Acessar o SenseWay</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/landing.js"></script>
 </body>
 </html>
