@@ -342,12 +342,10 @@ function montarLayout() {
       ${link('pages/locais.html', 'Explorar locais', 'locais')}
       ${link('pages/locais.html#favoritos', 'Favoritos', 'favoritos')}
       ${link('pages/perfil.html', 'Meu perfil', 'perfil')}
-      ${link('empresa/acesso.html', 'Área da empresa', '', ' class="btn btn--secundario btn--pequeno"')}
     </ul></nav>${ajuda([
       ['Explorar locais', 'Busque lugares acessíveis e veja os recursos de cada um.'],
       ['Favoritos', 'Os locais que você salvou tocando no coração.'],
-      ['Meu perfil', 'Seus dados, tutelados, avaliações, preferências e privacidade.'],
-      ['Área da empresa', 'Para quem tem um espaço e quer apresentá-lo no SenseWay.']
+      ['Meu perfil', 'Seus dados, tutelados, avaliações, preferências e privacidade.']
     ])}</div>`,
     empresa: `<nav class="nav nav--empresa" aria-label="Navegação da empresa"><ul>
       ${link('empresa/meus-locais.html', 'Meus locais', 'meus-locais')}

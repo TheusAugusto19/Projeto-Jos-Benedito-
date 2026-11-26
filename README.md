@@ -268,3 +268,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.1 | Caixa obrigatória de aceite dos termos nos cadastros de usuário e de empresa |
 | 1.2 | Termo de Aceite e Consentimento (LGPD) com registro do aceite e exclusão de conta; 16 → 12 arquivos; páginas protegidas por login, sessão de 30 min, validações e documentação completa |
 | 1.3 | Limpeza: logo 77% mais leve e regras de CSS duplicadas unificadas; documentação dividida em o que tem, funções e seguranças aplicadas; `app.js` organizado por função |
+| 1.4 | Botão "Área da empresa" retirado do menu do usuário (a empresa entra pelo rodapé ou pelo link na tela de login) |
