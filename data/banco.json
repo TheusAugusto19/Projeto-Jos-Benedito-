@@ -6,7 +6,11 @@
     "dataNascimento": "2000-10-25",
     "tutor": false,
     "foto": null,
-    "tutelados": []
+    "tutelados": [],
+    "consentimento": {
+      "termoVersao": "1.0",
+      "aceitoEm": "2026-11-10T12:30:00Z"
+    }
   },
   "empresa": {
     "id": 1,
@@ -188,5 +192,118 @@
       "id": "locomocao",
       "texto": "O indivíduo tem problema com locomoção?"
     }
-  ]
+  ],
+  "termo": {
+    "versao": "1.0",
+    "atualizadoEm": "2026-11-26",
+    "titulo": "Termo de Aceite e Consentimento para Tratamento de Dados Pessoais",
+    "introducao": "Antes de acessar o SenseWay, por favor, leia atentamente este Termo. Ao marcar a caixa de aceite e continuar com o cadastro, você declara estar ciente e concorda com a coleta, uso, armazenamento e segurança dos seus dados pessoais, conforme descrito abaixo.",
+    "secoes": [
+      {
+        "titulo": "1. Coleta de Dados",
+        "texto": "Para o funcionamento e acesso ao sistema, nós coletamos as seguintes informações:",
+        "itens": [
+          {
+            "destaque": "Dados cadastrais de usuários:",
+            "texto": "Nome completo, data de nascimento, e-mail, foto, nome de responsável legal, deficiência, sensibilidades e restrições específicas."
+          },
+          {
+            "destaque": "Dados cadastrais de empresas:",
+            "texto": "Nome fantasia, nome social, CNPJ, endereço, e-mail, fotos, recursos oferecidos."
+          },
+          {
+            "destaque": "Dados de acesso:",
+            "texto": "Endereço IP, data e hora de acesso, tipo de navegador e informações de cookies necessários para a segurança e estabilidade da plataforma."
+          }
+        ]
+      },
+      {
+        "titulo": "2. Finalidade do Tratamento",
+        "texto": "Seus dados pessoais serão utilizados exclusivamente para:",
+        "itens": [
+          {
+            "destaque": "Garantir o acesso",
+            "texto": "seguro ao sistema e identificar você como usuário legítimo."
+          },
+          {
+            "destaque": "Prestar o serviço",
+            "texto": "contratado e permitir o uso de todas as funcionalidades da plataforma."
+          },
+          {
+            "destaque": "Enviar comunicações",
+            "texto": "operacionais essenciais, como avisos de segurança, recuperação de senha e atualizações do sistema."
+          },
+          {
+            "destaque": "Cumprir obrigações legais",
+            "texto": "ou regulatórias aplicáveis ao nosso setor."
+          }
+        ]
+      },
+      {
+        "titulo": "3. Uso e Compartilhamento",
+        "itens": [
+          {
+            "destaque": "Uso interno:",
+            "texto": "Os dados coletados são de uso restrito da equipe responsável pelo gerenciamento do sistema."
+          },
+          {
+            "destaque": "Não comercialização:",
+            "texto": "Nós não vendemos, alugamos ou compartilhamos seus dados pessoais com terceiros para fins de marketing ou publicidade."
+          },
+          {
+            "destaque": "Parceiros essenciais:",
+            "texto": "O compartilhamento só ocorrerá com provedores de infraestrutura tecnológica (como serviços de hospedagem em nuvem) estritamente necessários para manter o sistema online."
+          }
+        ]
+      },
+      {
+        "titulo": "4. Armazenamento e Retenção",
+        "itens": [
+          {
+            "destaque": "Local de armazenamento:",
+            "texto": "Seus dados são armazenados em servidores seguros, em ambiente de nuvem de alta confiabilidade."
+          },
+          {
+            "destaque": "Tempo de retenção:",
+            "texto": "Manteremos seus dados armazenados apenas pelo período em que você mantiver sua conta ativa ou conforme exigido por leis e regulamentações específicas."
+          }
+        ]
+      },
+      {
+        "titulo": "5. Segurança da Informação",
+        "texto": "Adotamos medidas técnicas e administrativas avançadas para proteger seus dados contra acessos não autorizados, perdas ou alterações:",
+        "itens": [
+          {
+            "destaque": "Criptografia",
+            "texto": "para tráfego e armazenamento de dados sensíveis."
+          },
+          {
+            "destaque": "Controle de acesso",
+            "texto": "rigoroso aos sistemas internos."
+          },
+          {
+            "destaque": "Monitoramento",
+            "texto": "contínuo contra ameaças e vulnerabilidades cibernéticas."
+          }
+        ]
+      },
+      {
+        "titulo": "6. Seus Direitos",
+        "texto": "Você possui total controle sobre seus dados e pode, a qualquer momento, solicitar através dos nossos canais de atendimento:",
+        "itens": [
+          {
+            "texto": "A confirmação da existência do tratamento e o acesso aos seus dados."
+          },
+          {
+            "texto": "A correção de dados incompletos ou desatualizados."
+          },
+          {
+            "destaque": "A revogação deste consentimento",
+            "texto": "e a exclusão da sua conta (o que resultará na interrupção do seu acesso ao sistema)."
+          }
+        ]
+      }
+    ],
+    "aceite": "Li e concordo com os termos descritos acima e autorizo o tratamento dos meus dados pessoais."
+  }
 }

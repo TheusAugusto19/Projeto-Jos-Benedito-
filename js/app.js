@@ -47,9 +47,13 @@ async function chamarApi(caminho, { metodo = 'GET', corpo } = {}) {
   const resposta = await fetch(CONFIG.urlApi + caminho, {
     method: metodo,
     headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
+    credentials: 'include', // a sessão real vive num cookie HttpOnly do servidor
     body: corpo ? JSON.stringify(corpo) : undefined
   });
+  if (resposta.status === 401) { // sessão inválida ou expirada no servidor
+    irParaLogin(document.body.dataset.area === 'empresa' ? 'empresa' : 'usuario', true);
+    throw new Error('Sua sessão expirou. Entre novamente.');
+  }
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => ({}));
     throw new Error(erro.mensagem || `Erro ${resposta.status}.`);
@@ -75,11 +79,94 @@ function alterarMemoria(alteracao) {
   }
 }
 
+function apagarMemoria() {
+  try {
+    sessionStorage.removeItem(CHAVE_MEMORIA);
+  } catch {
+    // nada a apagar
+  }
+}
+
 const proximoId = (lista) => lista.reduce((maior, item) => Math.max(maior, item.id), 0) + 1;
 const agoraIso = () => new Date().toISOString().slice(0, 19);
 
-function exigir(valor, mensagem) {
+// ---------- Validações (conforto do usuário; o back-end valida de novo) ----------
+const LIMITES = { nome: 120, email: 254, senha: 128, texto: 2000 };
+
+function exigir(valor, mensagem, limite = LIMITES.texto) {
   if (!valor || !String(valor).trim()) throw new Error(mensagem);
+  if (String(valor).length > limite) throw new Error(`Use no máximo ${limite} caracteres.`);
+}
+
+function validarEmail(email) {
+  exigir(email, 'Informe o e-mail.', LIMITES.email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) throw new Error('Informe um e-mail válido, como nome@exemplo.com.');
+}
+
+function validarSenha(senha) {
+  if (!senha || senha.length < 8 || !/[A-Za-zÀ-ÿ]/.test(senha) || !/\d/.test(senha)) {
+    throw new Error('A senha precisa ter pelo menos 8 caracteres, com letras e números.');
+  }
+  if (senha.length > LIMITES.senha) throw new Error(`A senha pode ter no máximo ${LIMITES.senha} caracteres.`);
+}
+
+// Fotos: só JPG, PNG ou WEBP de até 5 MB
+const FOTO = { tipos: ['image/jpeg', 'image/png', 'image/webp'], tamanhoMaximo: 5 * 1024 * 1024 };
+function validarImagem(arquivo) {
+  if (!FOTO.tipos.includes(arquivo.type)) throw new Error('Envie uma foto JPG, PNG ou WEBP.');
+  if (arquivo.size > FOTO.tamanhoMaximo) throw new Error('A foto pode ter no máximo 5 MB.');
+}
+
+// ---------- Sessão ----------
+// No mock a sessão expira após 30 min sem uso. No back-end real, quem manda
+// é o cookie de sessão; o 401 de chamarApi() leva de volta para o login.
+const SESSAO_MINUTOS = 30;
+
+function iniciarSessao(tipo, id) {
+  alterarMemoria((m) => { m.sessao = { tipo, id, expiraEm: Date.now() + SESSAO_MINUTOS * 60000 }; });
+}
+
+function sessaoValida(tipo) {
+  const sessao = memoria().sessao;
+  return Boolean(sessao && sessao.tipo === tipo && sessao.expiraEm > Date.now());
+}
+
+function renovarSessao() {
+  alterarMemoria((m) => { if (m.sessao) m.sessao.expiraEm = Date.now() + SESSAO_MINUTOS * 60000; });
+}
+
+// Leva ao login guardando para onde voltar depois (só caminhos do próprio site)
+function irParaLogin(tipo, expirou) {
+  const pagina = tipo === 'empresa' ? 'empresa/acesso.html' : 'pages/acesso.html';
+  const aqui = location.href.slice(RAIZ.href.length);
+  const url = new URL(rota(pagina));
+  url.searchParams.set('voltar', aqui);
+  if (expirou) url.searchParams.set('expirou', '1');
+  location.replace(url.href);
+}
+
+// Evita redirecionamento aberto: só aceita páginas conhecidas do SenseWay
+function destinoSeguro(valor) {
+  if (!valor || !/^(pages|empresa)\/[a-z-]+\.html(\?[\w=&%.-]*)?(#[\w-]*)?$/.test(valor)) return null;
+  return rota(valor);
+}
+
+// ---------- Termo de aceite (LGPD) ----------
+async function buscarTermo() {
+  if (!MOCK) return chamarApi('/termos/atual');
+  return (await banco()).termo;
+}
+
+// Exige a caixa marcada e devolve o registro do aceite (versão, data e hora)
+async function registroDeAceite(aceiteTermos) {
+  if (aceiteTermos !== 'sim') {
+    throw new Error('Para criar a conta, leia o termo e marque que concorda com o tratamento dos seus dados.');
+  }
+  return { termoVersao: (await buscarTermo()).versao, aceitoEm: new Date().toISOString() }; // data e hora em UTC, para comprovação
+}
+
+function guardarConsentimento(quem, id, consentimento) {
+  alterarMemoria((m) => { m.consentimentos = [...(m.consentimentos || []), { quem, id, ...consentimento }]; });
 }
 
 // Junta os registros do JSON com os criados/editados na sessão
@@ -97,6 +184,7 @@ async function listarLocais() {
 }
 
 async function buscarLocal(id) {
+  if (!/^\d+$/.test(String(id))) throw new Error('Local não encontrado.');
   if (!MOCK) return chamarApi(`/locais/${encodeURIComponent(id)}`);
   const local = (await todosLocais()).find((l) => l.id === Number(id));
   if (!local) throw new Error('Local não encontrado.');
@@ -105,43 +193,45 @@ async function buscarLocal(id) {
 
 // ---------- Sessão e perfil do usuário ----------
 async function login(email, senha) {
-  exigir(email, 'Informe o e-mail.');
-  exigir(senha, 'Informe a senha.');
+  validarEmail(email);
+  exigir(senha, 'Informe a senha.', LIMITES.senha);
   if (!MOCK) return chamarApi('/auth/login', { metodo: 'POST', corpo: { email, senha } });
   // Mock aceita qualquer login. No back-end, a senha é conferida com hash.
-  alterarMemoria((m) => { m.sessao = { tipo: 'usuario' }; });
-  return buscarUsuario();
-}
-
-// Aceite dos termos: obrigatório no cadastro. O back-end guarda a data do aceite.
-function exigirAceite(aceiteTermos) {
-  if (aceiteTermos !== 'sim') throw new Error('Para criar a conta, marque que leu e concorda com os Termos de uso e a Política de privacidade.');
-  return { aceitouTermos: true, aceitouTermosEm: agoraIso() };
+  iniciarSessao('usuario', (await banco()).usuario.id);
 }
 
 async function cadastrarUsuario({ confirmarSenha, aceiteTermos, ...dados }) {
-  exigir(dados.nome, 'Informe o nome.');
+  exigir(dados.nome, 'Informe o nome.', LIMITES.nome);
+  validarEmail(dados.email);
+  validarSenha(dados.senha);
   if (dados.senha !== confirmarSenha) throw new Error('As senhas não conferem.');
-  const corpo = { ...dados, ...exigirAceite(aceiteTermos) };
+  const consentimento = await registroDeAceite(aceiteTermos);
+  const corpo = { ...dados, consentimento };
   if (!MOCK) return chamarApi('/usuarios', { metodo: 'POST', corpo });
   const { senha, ...perfil } = corpo; // a senha nunca é guardada no navegador
-  alterarMemoria((m) => {
-    m.usuario = { ...m.usuario, ...perfil, tutor: perfil.tutor === 'sim' };
-    m.sessao = { tipo: 'usuario' };
-  });
-  return buscarUsuario();
+  const id = (await banco()).usuario.id;
+  alterarMemoria((m) => { m.usuario = { ...m.usuario, ...perfil, tutor: perfil.tutor === 'sim' }; });
+  guardarConsentimento('usuario', id, consentimento);
+  iniciarSessao('usuario', id);
 }
 
 async function redefinirSenha({ email, novaSenha, confirmarSenha }) {
-  exigir(email, 'Informe o e-mail.');
+  validarEmail(email);
+  validarSenha(novaSenha);
   if (novaSenha !== confirmarSenha) throw new Error('As senhas não conferem.');
   if (!MOCK) return chamarApi('/auth/nova-senha', { metodo: 'POST', corpo: { email, novaSenha } });
-  return { ok: true };
 }
 
+// Sair apaga tudo o que ficou na aba (protege quem usa computador compartilhado)
 async function sair() {
-  if (!MOCK) return chamarApi('/auth/logout', { metodo: 'POST' });
-  alterarMemoria((m) => { delete m.sessao; });
+  if (!MOCK) await chamarApi('/auth/logout', { metodo: 'POST' });
+  apagarMemoria();
+}
+
+// Direito do titular (LGPD): revogar o consentimento e excluir a conta
+async function excluirConta() {
+  if (!MOCK) await chamarApi('/usuarios/me', { metodo: 'DELETE' });
+  apagarMemoria();
 }
 
 async function buscarUsuario() {
@@ -150,14 +240,15 @@ async function buscarUsuario() {
 }
 
 async function atualizarUsuario(dados) {
-  exigir(dados.nome, 'Informe o nome.');
+  exigir(dados.nome, 'Informe o nome.', LIMITES.nome);
+  validarEmail(dados.email);
   const corpo = { ...dados, tutor: dados.tutor === 'sim' };
   if (!MOCK) return chamarApi('/usuarios/me', { metodo: 'PUT', corpo });
   alterarMemoria((m) => { m.usuario = { ...m.usuario, ...corpo }; });
 }
 
 async function adicionarTutelado(nome) {
-  exigir(nome, 'Informe o nome do tutelado.');
+  exigir(nome, 'Informe o nome do tutelado.', LIMITES.nome);
   if (!MOCK) return chamarApi('/usuarios/me/tutelados', { metodo: 'POST', corpo: { nome } });
   const tutelados = (await buscarUsuario()).tutelados || [];
   const novo = { id: proximoId(tutelados), nome: nome.trim(), preferencias: {} };
@@ -172,17 +263,20 @@ async function listarPerguntas() {
 }
 
 async function salvarQuestionario(respostas, tuteladoId) {
+  // Só aceita as perguntas do banco, com resposta "sim" ou "nao"
+  const ids = (await listarPerguntas()).map((p) => p.id);
+  const limpas = Object.fromEntries(Object.entries(respostas).filter(([k, v]) => ids.includes(k) && ['sim', 'nao'].includes(v)));
   if (!MOCK) {
     const caminho = tuteladoId
       ? `/usuarios/me/tutelados/${encodeURIComponent(tuteladoId)}/preferencias`
       : '/usuarios/me/preferencias';
-    return chamarApi(caminho, { metodo: 'PUT', corpo: respostas });
+    return chamarApi(caminho, { metodo: 'PUT', corpo: limpas });
   }
   const usuario = await buscarUsuario();
   alterarMemoria((m) => {
     m.usuario = tuteladoId
-      ? { ...m.usuario, tutelados: (usuario.tutelados || []).map((t) => (t.id === Number(tuteladoId) ? { ...t, preferencias: respostas } : t)) }
-      : { ...m.usuario, preferencias: respostas };
+      ? { ...m.usuario, tutelados: (usuario.tutelados || []).map((t) => (t.id === Number(tuteladoId) ? { ...t, preferencias: limpas } : t)) }
+      : { ...m.usuario, preferencias: limpas };
   });
 }
 
@@ -217,14 +311,16 @@ async function listarAvaliacoes() {
 async function enviarAvaliacao(dados) {
   if (!dados.localId) throw new Error('Escolha o local.');
   exigir(dados.experiencia, 'Conte como foi a sua experiência.');
-  if (!dados.nota) throw new Error('Escolha uma nota de 1 a 5.');
+  exigir(dados.nome, 'Informe seu nome.', LIMITES.nome);
+  const nota = Number(dados.nota);
+  if (!Number.isInteger(nota) || nota < 1 || nota > 5) throw new Error('Escolha uma nota de 1 a 5.');
   const corpo = {
     localId: Number(dados.localId),
-    nome: dados.nome,
+    nome: dados.nome.trim(),
     experiencia: dados.experiencia.trim(),
     acessivel: dados.acessivel === 'sim',
     muitoRuido: dados.muitoRuido === 'sim',
-    nota: Number(dados.nota)
+    nota
   };
   if (!MOCK) return chamarApi('/avaliacoes', { metodo: 'POST', corpo });
   const nova = { id: proximoId(await listarAvaliacoes()), usuarioId: 1, ...corpo, data: agoraIso().slice(0, 10) };
@@ -239,22 +335,24 @@ async function enviarMensagem(localId, texto) {
 
 // ---------- Área da empresa ----------
 async function loginEmpresa(email, senha) {
-  exigir(email, 'Informe o e-mail.');
-  exigir(senha, 'Informe a senha.');
+  validarEmail(email);
+  exigir(senha, 'Informe a senha.', LIMITES.senha);
   if (!MOCK) return chamarApi('/empresas/login', { metodo: 'POST', corpo: { email, senha } });
-  alterarMemoria((m) => { m.sessao = { tipo: 'empresa' }; });
+  iniciarSessao('empresa', (await banco()).empresa.id);
 }
 
 async function cadastrarEmpresa({ aceiteTermos, ...dados }) {
-  exigir(dados.nome, 'Informe o nome do local.');
-  if (!dados.senha || dados.senha.length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
-  const corpo = { ...dados, ...exigirAceite(aceiteTermos) };
+  exigir(dados.nome, 'Informe o nome do local.', LIMITES.nome);
+  validarEmail(dados.email);
+  validarSenha(dados.senha);
+  const consentimento = await registroDeAceite(aceiteTermos);
+  const corpo = { ...dados, consentimento };
   if (!MOCK) return chamarApi('/empresas', { metodo: 'POST', corpo });
   const { senha, ...perfil } = corpo;
-  alterarMemoria((m) => {
-    m.empresa = { ...m.empresa, ...perfil };
-    m.sessao = { tipo: 'empresa' };
-  });
+  const id = (await banco()).empresa.id;
+  alterarMemoria((m) => { m.empresa = { ...m.empresa, ...perfil }; });
+  guardarConsentimento('empresa', id, consentimento);
+  iniciarSessao('empresa', id);
 }
 
 async function buscarEmpresa() {
@@ -270,12 +368,13 @@ async function listarLocaisDaEmpresa() {
 
 // Cria (sem id) ou atualiza (com id). A foto vai por FormData no back-end real.
 async function salvarLocal(dados) {
-  exigir(dados.nome, 'Informe o nome do local.');
+  exigir(dados.nome, 'Informe o nome do local.', LIMITES.nome);
+  exigir(dados.cidade, 'Informe a cidade.', LIMITES.nome);
   exigir(dados.descricao, 'Descreva o local.');
   const corpo = {
     nome: dados.nome.trim(),
     categoria: dados.categoria,
-    cidade: dados.cidade,
+    cidade: dados.cidade.trim(),
     descricao: dados.descricao.trim(),
     resumo: dados.descricao.trim().slice(0, 140),
     recursos: dados.recursos || []
@@ -287,6 +386,8 @@ async function salvarLocal(dados) {
   }
   const [empresa, todos] = await Promise.all([buscarEmpresa(), todosLocais()]);
   const existente = todos.find((l) => l.id === Number(dados.id));
+  // Uma empresa só edita os próprios locais (o back-end confere de novo)
+  if (existente && existente.empresaId !== empresa.id) throw new Error('Você só pode editar os locais da sua empresa.');
   const local = { ...(existente || { id: proximoId(todos), foto: null }), ...corpo, empresaId: empresa.id, publicado: true };
   alterarMemoria((m) => { m.locais = [...(m.locais || []).filter((l) => l.id !== local.id), local]; });
 }
@@ -456,9 +557,36 @@ function alternarModos(aoMudar) {
 }
 
 // =============================================================
-// 3. CABEÇALHO, RODAPÉ E COMPORTAMENTOS GERAIS
+// 3. CABEÇALHO, RODAPÉ, SEGURANÇA E COMPORTAMENTOS GERAIS
 // <body data-area="publico|usuario|empresa|empresa-acesso" data-nav="...">
 // =============================================================
+
+// Páginas da área do usuário e da empresa exigem login
+const TIPO_DA_AREA = { usuario: 'usuario', empresa: 'empresa' }[document.body.dataset.area];
+
+function protegerPagina() {
+  if (!MOCK || !TIPO_DA_AREA) return true; // no modo 'api', o servidor responde 401 e chamarApi() redireciona
+  if (sessaoValida(TIPO_DA_AREA)) {
+    renovarSessao();
+    return true;
+  }
+  const expirou = memoria().sessao?.tipo === TIPO_DA_AREA;
+  irParaLogin(TIPO_DA_AREA, expirou);
+  return false;
+}
+
+// Renova a sessão enquanto a pessoa usa a página e encerra após 30 min parada
+function vigiarSessao() {
+  if (!MOCK || !TIPO_DA_AREA) return;
+  let ultimaRenovacao = Date.now();
+  ['click', 'keydown', 'scroll'].forEach((evento) => addEventListener(evento, () => {
+    if (Date.now() - ultimaRenovacao > 60000) {
+      ultimaRenovacao = Date.now();
+      renovarSessao();
+    }
+  }, { passive: true }));
+  setInterval(() => { if (!sessaoValida(TIPO_DA_AREA)) irParaLogin(TIPO_DA_AREA, true); }, 30000);
+}
 
 function montarLayout() {
   const { area = 'publico', nav: atual } = document.body.dataset;
@@ -477,26 +605,28 @@ function montarLayout() {
   const navs = {
     usuario: `<div class="cabecalho-direita"><nav class="nav" aria-label="Navegação principal"><ul>
       ${link('pages/locais.html', 'Explorar locais', 'locais')}
-      ${link('pages/favoritos.html', 'Favoritos', 'favoritos')}
+      ${link('pages/locais.html#favoritos', 'Favoritos', 'favoritos')}
       ${link('pages/perfil.html', 'Meu perfil', 'perfil')}
       ${link('empresa/acesso.html', 'Área da empresa', '', ' class="btn btn--secundario btn--pequeno"')}
     </ul></nav>${ajuda([
       ['Explorar locais', 'Busque lugares acessíveis e veja os recursos de cada um.'],
       ['Favoritos', 'Os locais que você salvou tocando no coração.'],
-      ['Meu perfil', 'Seus dados, tutelados, avaliações e preferências de acessibilidade.'],
+      ['Meu perfil', 'Seus dados, tutelados, avaliações, preferências e privacidade.'],
       ['Área da empresa', 'Para quem tem um espaço e quer apresentá-lo no SenseWay.']
     ])}</div>`,
     empresa: `<nav class="nav nav--empresa" aria-label="Navegação da empresa"><ul>
       ${link('empresa/meus-locais.html', 'Meus locais', 'meus-locais')}
       ${link('empresa/meus-locais.html#cadastro', 'Cadastrar local', 'cadastrar-local')}
-      ${link('empresa/mensagens.html', 'Mensagens', 'mensagens')}
+      ${link('empresa/meus-locais.html#mensagens', 'Mensagens', 'mensagens')}
     </ul></nav>
     <div class="cabecalho-direita">
       <div class="chip-empresa"><span class="avatar-iniciais" data-empresa-iniciais>--</span><span data-empresa-nome>Carregando...</span></div>
+      <button type="button" class="btn btn--sair btn--pequeno" data-sair>Sair</button>
       ${ajuda([
         ['Meus locais', 'Veja e edite os espaços que você já publicou.'],
         ['Cadastrar local', 'Publique um novo espaço com descrição, foto e recursos de acessibilidade.'],
-        ['Mensagens', 'Leia e responda às dúvidas dos usuários sobre seus locais.']
+        ['Mensagens', 'Leia e responda às dúvidas dos usuários sobre seus locais.'],
+        ['Sair', 'Encerra a sessão e apaga os dados guardados nesta aba.']
       ])}
     </div>`,
     'empresa-acesso': `<nav class="nav nav--empresa" aria-label="Navegação da empresa"><ul>
@@ -519,10 +649,11 @@ function montarLayout() {
         <p class="texto-suave">Acessibilidade e conforto em cada local.</p>
         <p class="rodape-nota">SenseWay • Uma comunidade por experiências mais inclusivas.</p>
       </div>
-      <nav class="rodape-links" aria-label="Links para empresas">
+      <nav class="rodape-links" aria-label="Links do rodapé">
+        <a href="${rota('pages/acesso.html#termos')}">Termo de dados (LGPD)</a>
         <a href="${rota('empresa/acesso.html#cadastro')}">Cadastrar empresa</a>
         <a href="${rota('empresa/meus-locais.html#cadastro')}">Cadastrar local</a>
-        <a href="${rota('empresa/mensagens.html')}" class="btn btn--secundario">Mensagens dos usuários</a>
+        <a href="${rota('empresa/meus-locais.html#mensagens')}" class="btn btn--secundario">Mensagens dos usuários</a>
       </nav></div></footer>`);
   }
 
@@ -534,6 +665,27 @@ function montarLayout() {
   }
 }
 
+// Texto do termo vindo do banco, sempre escapado
+const termoHtml = (t) => `
+  <h2 class="termo-titulo">${esc(t.titulo)}</h2>
+  <p class="termo-versao">Versão ${esc(t.versao)} · atualizado em ${esc(formatarData(t.atualizadoEm))}</p>
+  <p>${esc(t.introducao)}</p>
+  ${t.secoes.map((s) => `
+    <h3>${esc(s.titulo)}</h3>
+    ${s.texto ? `<p>${esc(s.texto)}</p>` : ''}
+    <ul>${s.itens.map((i) => `<li>${i.destaque ? `<strong>${esc(i.destaque)}</strong> ` : ''}${esc(i.texto)}</li>`).join('')}</ul>`).join('')}`;
+
+function mostrarTermo() {
+  const alvos = document.querySelectorAll('[data-termo]');
+  if (!alvos.length) return;
+  buscarTermo().then((termo) => {
+    alvos.forEach((el) => { el.innerHTML = termoHtml(termo); });
+    document.querySelectorAll('[data-termo-aceite]').forEach((el) => { el.textContent = termo.aceite; });
+  }).catch(() => {
+    alvos.forEach((el) => { el.textContent = 'Não foi possível carregar o termo. Recarregue a página para ler antes de aceitar.'; });
+  });
+}
+
 function ligarComportamentosGerais() {
   // Mostrar/ocultar senha
   document.querySelectorAll('[data-alternar-senha]').forEach((botao) => {
@@ -543,6 +695,22 @@ function ligarComportamentosGerais() {
       campo.type = mostrar ? 'text' : 'password';
       botao.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
       botao.innerHTML = icone(mostrar ? 'olho' : 'olho-fechado');
+    });
+  });
+
+  // Limite de tamanho em todos os campos de texto (o back-end limita de novo)
+  document.querySelectorAll('input:not([maxlength]), textarea:not([maxlength])').forEach((campo) => {
+    if (['checkbox', 'radio', 'file', 'date', 'hidden'].includes(campo.type)) return;
+    campo.maxLength = campo.tagName === 'TEXTAREA' ? LIMITES.texto
+      : campo.type === 'password' ? LIMITES.senha
+        : campo.type === 'email' ? LIMITES.email : LIMITES.nome;
+  });
+
+  // Botões "Sair": encerram a sessão e apagam os dados da aba
+  document.querySelectorAll('[data-sair]').forEach((botao) => {
+    botao.addEventListener('click', async () => {
+      await sair();
+      location.href = rota('index.html');
     });
   });
 
@@ -569,6 +737,8 @@ function ligarComportamentosGerais() {
   };
   document.querySelectorAll('img').forEach((img) => { if (img.complete && img.naturalWidth === 0) usarPadrao(img); });
   document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') usarPadrao(e.target); }, true);
+
+  mostrarTermo();
 }
 
 // Entrada suave dos blocos ao rolar a página. Só esconde o que o JS
@@ -612,17 +782,34 @@ const revelador = (() => {
   return { preparar, reiniciar: (raiz) => raiz.querySelectorAll(SELETOR).forEach(marcar) };
 })();
 
+// Mostra o erro no lugar do "Carregando..." de uma parte da tela
+function falhou(raiz, erro) {
+  const alvo = raiz && $('.carregando, [data-carregando]', raiz);
+  if (alvo) alvo.textContent = erro.message || 'Não foi possível carregar. Recarregue a página.';
+  console.error(erro);
+}
+
+// Aviso no login quando a pessoa chegou por uma página protegida
+function avisoDeLogin(form) {
+  if (!parametro('voltar')) return;
+  mostrarMensagem(form, parametro('expirou') === '1'
+    ? 'Sua sessão expirou por inatividade. Entre novamente para continuar.'
+    : 'Entre na sua conta para continuar.', 'aviso');
+}
+
 // =============================================================
 // 4. TELAS
 // =============================================================
 
 const TELAS = {
-  // ---------- pages/acesso.html (#entrar | #cadastro | #nova-senha) ----------
+  // ---------- pages/acesso.html (#entrar | #cadastro | #nova-senha | #termos) ----------
   acesso() {
     alternarModos();
-    aoEnviar($('#form-login'), async (dados) => {
+    const formLogin = $('#form-login');
+    avisoDeLogin(formLogin);
+    aoEnviar(formLogin, async (dados) => {
       await login(dados.email, dados.senha);
-      ir('locais.html');
+      ir(destinoSeguro(parametro('voltar')) || 'locais.html');
     });
 
     const form = $('#form-cadastro');
@@ -634,7 +821,7 @@ const TELAS = {
     form.elements.confirmarSenha.addEventListener('input', conferir);
     aoEnviar(form, async (dados) => {
       await cadastrarUsuario(dados);
-      ir(dados.tutor === 'sim' ? 'perfil.html#tutelado' : 'questionario.html');
+      ir(dados.tutor === 'sim' ? 'perfil.html#tutelado' : 'perfil.html#preferencias');
     });
 
     aoEnviar($('#form-nova-senha'), async (dados, formSenha) => {
@@ -648,20 +835,26 @@ const TELAS = {
     });
   },
 
+  // ---------- pages/locais.html (#lista | ?id=1#local | #favoritos) ----------
   async locais() {
     const lista = $('#lista-locais');
     const busca = $('#busca-locais');
-    let [locais, favoritos] = await Promise.all([listarLocais(), listarIdsFavoritos()]);
+    const listaFavoritos = $('#lista-favoritos');
     const semAcento = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    let locais = [];
+    let favoritos = [];
+    const marcarFavorito = (id, favoritado) => {
+      favoritos = favoritado ? [...favoritos, id] : favoritos.filter((i) => i !== id);
+    };
 
-    const mostrar = () => {
+    const mostrarLista = () => {
       const termo = semAcento(busca.value.trim());
       const filtrados = locais.filter((l) => semAcento(`${l.nome} ${l.descricao} ${l.categoria} ${l.recursos.join(' ')}`).includes(termo));
       lista.innerHTML = filtrados.length
         ? filtrados.map((l) => `
           <article class="cartao card-local">
             <div class="card-local-topo">
-              <h2><a href="local.html?id=${esc(l.id)}">${esc(l.nome)}</a></h2>
+              <h2><a href="locais.html?id=${esc(l.id)}#local">${esc(l.nome)}</a></h2>
               ${botaoFavorito(l.id, favoritos.includes(l.id))}
             </div>
             <p>${esc(l.descricao)}</p>
@@ -670,21 +863,58 @@ const TELAS = {
         : '<p class="carregando">Nenhum local encontrado para essa busca.</p>';
     };
 
-    busca.addEventListener('input', mostrar);
-    ligarFavoritos(lista, (id, favoritado) => {
-      favoritos = favoritado ? [...favoritos, id] : favoritos.filter((i) => i !== id);
+    const mostrarFavoritos = () => {
+      const salvos = locais.filter((l) => favoritos.includes(l.id));
+      listaFavoritos.innerHTML = salvos.map((l) => `
+        <article class="cartao card-favorito">
+          <img src="${esc(caminhoImagem(l.foto))}" alt="Foto de ${esc(l.nome)}">
+          <div>
+            <h2>${icone('coracao')} ${esc(l.nome)}</h2>
+            <p>${esc(l.descricao)}</p>
+            <div class="grupo-botoes">
+              <a href="locais.html?id=${esc(l.id)}#local" class="btn btn--secundario">Ver local</a>
+              <button type="button" class="btn btn--sair" data-remover="${esc(l.id)}">Remover</button>
+            </div>
+          </div>
+        </article>`).join('');
+      $('#favoritos-vazio').hidden = salvos.length > 0;
+    };
+
+    busca.addEventListener('input', mostrarLista);
+    ligarFavoritos(lista, marcarFavorito);
+    listaFavoritos.addEventListener('click', async (evento) => {
+      const botao = evento.target.closest('[data-remover]');
+      if (!botao) return;
+      marcarFavorito(Number(botao.dataset.remover), await alternarFavorito(botao.dataset.remover));
+      mostrarFavoritos();
     });
-    mostrar();
+    alternarModos((modo) => {
+      if (modo === 'lista') mostrarLista();
+      if (modo === 'favoritos') mostrarFavoritos();
+    });
+
+    const detalhe = this.detalheLocal(marcarFavorito);
+    try {
+      [locais, favoritos] = await Promise.all([listarLocais(), listarIdsFavoritos()]);
+      mostrarLista();
+      mostrarFavoritos();
+    } catch (erro) {
+      falhou(lista, erro);
+      falhou(listaFavoritos, erro);
+    }
+    await detalhe;
   },
 
-  async local() {
+  // Detalhe de um local (parte da tela de locais: locais.html?id=1#local)
+  async detalheLocal(marcarFavorito) {
     const detalhe = $('#detalhe-local');
     const form = $('#form-mensagem');
     const id = parametro('id');
     try {
       if (!id) throw new Error('Nenhum local escolhido.');
       const [local, favoritos] = await Promise.all([buscarLocal(id), listarIdsFavoritos()]);
-      document.title = `${local.nome} | SenseWay`;
+      $('[data-modo="local"]').dataset.titulo = local.nome;
+      if (location.hash === '#local') document.title = `${local.nome} | SenseWay`;
       detalhe.innerHTML = `
         <div class="detalhe-topo">
           <h2>${esc(local.nome)}</h2>
@@ -702,43 +932,16 @@ const TELAS = {
           <a href="avaliacoes.html?local=${esc(local.id)}#nova" class="btn btn--secundario btn--pequeno">Avaliar este local</a>
         </div>`;
     } catch (erro) {
-      detalhe.innerHTML = `<p class="carregando">${esc(erro.message)} <a href="locais.html">Ver locais</a></p>`;
+      detalhe.innerHTML = `<p class="carregando">${esc(erro.message)} <a href="#lista">Ver locais</a></p>`;
       form.hidden = true;
       return;
     }
-    ligarFavoritos(detalhe);
+    ligarFavoritos(detalhe, marcarFavorito);
     aoEnviar(form, async (dados) => {
       await enviarMensagem(id, dados.mensagem);
       form.reset();
       mostrarMensagem(form, 'Mensagem enviada! A empresa vai responder pela sua área de mensagens.', 'sucesso');
     });
-  },
-
-  async favoritos() {
-    const lista = $('#lista-favoritos');
-    const mostrar = async () => {
-      const locais = await listarLocaisFavoritos();
-      lista.innerHTML = locais.map((l) => `
-        <article class="cartao card-favorito">
-          <img src="${esc(caminhoImagem(l.foto))}" alt="Foto de ${esc(l.nome)}">
-          <div>
-            <h2>${icone('coracao')} ${esc(l.nome)}</h2>
-            <p>${esc(l.descricao)}</p>
-            <div class="grupo-botoes">
-              <a href="local.html?id=${esc(l.id)}" class="btn btn--secundario">Ver local</a>
-              <button type="button" class="btn btn--sair" data-remover="${esc(l.id)}">Remover</button>
-            </div>
-          </div>
-        </article>`).join('');
-      $('#favoritos-vazio').hidden = locais.length > 0;
-    };
-    lista.addEventListener('click', async (evento) => {
-      const botao = evento.target.closest('[data-remover]');
-      if (!botao) return;
-      await alternarFavorito(botao.dataset.remover);
-      mostrar();
-    });
-    await mostrar();
   },
 
   // ---------- avaliacoes.html (#lista | #nova; ?local=1 já escolhe o local) ----------
@@ -753,7 +956,7 @@ const TELAS = {
         <article class="cartao card-avaliacao">
           <div class="card-avaliacao-topo">
             <div>
-              <h2><a href="local.html?id=${esc(a.localId)}">${esc(nomeDoLocal(a.localId))}</a></h2>
+              <h2><a href="locais.html?id=${esc(a.localId)}#local">${esc(nomeDoLocal(a.localId))}</a></h2>
               <span class="texto-pequeno">Enviada em ${esc(formatarData(a.data))}</span>
             </div>
             <span class="nota-estrelas" aria-label="Nota ${esc(a.nota)} de 5">${'★'.repeat(a.nota)}${'☆'.repeat(5 - a.nota)}</span>
@@ -784,7 +987,7 @@ const TELAS = {
     await mostrarLista();
   },
 
-  // ---------- perfil.html (#perfil | #editar | #tutelado) ----------
+  // ---------- perfil.html (#perfil | #editar | #tutelado | #preferencias) ----------
   async perfil() {
     const formEditar = $('#form-editar-perfil');
     const campoFoto = $('#foto');
@@ -801,7 +1004,13 @@ const TELAS = {
       const tutelados = usuario.tutelados || [];
       $('#cartao-tutelados').hidden = tutelados.length === 0;
       $('#lista-tutelados').innerHTML = tutelados.map((t) => `
-        <li><span>${esc(t.nome)}</span><a href="questionario.html?tutelado=${esc(t.id)}" class="link-pequeno">Preferências</a></li>`).join('');
+        <li><span>${esc(t.nome)}</span><a href="perfil.html?tutelado=${esc(t.id)}#preferencias" class="link-pequeno">Preferências</a></li>`).join('');
+
+      // Registro do aceite do termo de dados (LGPD)
+      const c = usuario.consentimento;
+      $('#info-consentimento').textContent = c
+        ? `Você aceitou o termo de dados (versão ${c.termoVersao}) em ${new Date(c.aceitoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.`
+        : 'Não encontramos o registro de aceite do termo de dados.';
 
       // Formulário de edição já vem preenchido
       formEditar.elements.nome.value = usuario.nome;
@@ -810,14 +1019,17 @@ const TELAS = {
       marcarRadio(formEditar, 'tutor', usuario.tutor ? 'sim' : 'nao');
     };
 
-    $('#botao-sair').addEventListener('click', async () => {
-      await sair();
-      ir('../index.html');
-    });
-
     campoFoto.addEventListener('change', () => {
       const arquivo = campoFoto.files[0];
       if (!arquivo) return;
+      try {
+        validarImagem(arquivo);
+      } catch (erro) {
+        campoFoto.value = '';
+        mostrarMensagem(formEditar, erro.message);
+        return;
+      }
+      mostrarMensagem(formEditar, '');
       const img = document.createElement('img');
       img.src = URL.createObjectURL(arquivo);
       img.alt = 'Prévia da nova foto';
@@ -831,15 +1043,24 @@ const TELAS = {
 
     aoEnviar($('#form-tutelado'), async (dados) => {
       const tutelado = await adicionarTutelado(dados.nome);
-      ir(`questionario.html?tutelado=${encodeURIComponent(tutelado.id)}`);
+      ir(`perfil.html?tutelado=${encodeURIComponent(tutelado.id)}#preferencias`);
+    });
+
+    // Revogar consentimento e excluir conta, com confirmação na própria tela
+    const confirmar = $('#confirmar-exclusao');
+    $('#botao-excluir').addEventListener('click', () => { confirmar.hidden = false; });
+    $('#botao-cancelar-exclusao').addEventListener('click', () => { confirmar.hidden = true; });
+    $('#botao-confirmar-exclusao').addEventListener('click', async () => {
+      await excluirConta();
+      location.href = rota('index.html');
     });
 
     alternarModos();
-    await carregar();
+    await Promise.all([carregar(), this.preferencias()]);
   },
 
-  // questionario.html  ou  ?tutelado=1
-  async questionario() {
+  // Questionário de preferências (parte do perfil: #preferencias ou ?tutelado=1#preferencias)
+  async preferencias() {
     const form = $('#form-questionario');
     const tuteladoId = parametro('tutelado');
     aoEnviar(form, async (respostas) => {
@@ -869,9 +1090,11 @@ const TELAS = {
   // ---------- empresa/acesso.html (#entrar | #cadastro) ----------
   'empresa-acesso'() {
     alternarModos();
-    aoEnviar($('#form-login-empresa'), async (dados) => {
+    const formLogin = $('#form-login-empresa');
+    avisoDeLogin(formLogin);
+    aoEnviar(formLogin, async (dados) => {
       await loginEmpresa(dados.email, dados.senha);
-      ir('meus-locais.html');
+      ir(destinoSeguro(parametro('voltar')) || 'meus-locais.html');
     });
     aoEnviar($('#form-cadastro-empresa'), async (dados) => {
       await cadastrarEmpresa(dados);
@@ -879,7 +1102,7 @@ const TELAS = {
     });
   },
 
-  // ---------- meus-locais.html (#lista | #cadastro; ?id=1#cadastro edita; ?publicado=1) ----------
+  // ---------- meus-locais.html (#lista | #cadastro | #mensagens; ?id=1#cadastro edita; ?publicado=1) ----------
   async 'meus-locais'() {
     $('#alerta-publicado').hidden = parametro('publicado') !== '1';
     if (parametro('id')) {
@@ -888,6 +1111,7 @@ const TELAS = {
     }
     alternarModos();
     const formulario = this.formularioLocal();
+    const caixa = this.caixaMensagens().catch((erro) => falhou($('#lista-conversas'), erro));
     const [locais, conversas] = await Promise.all([listarLocaisDaEmpresa(), listarConversas()]);
 
     $('#lista-locais-empresa').innerHTML = locais.length
@@ -908,7 +1132,7 @@ const TELAS = {
             </div>
           </div>
           <div class="local-empresa-rodape">
-            <span class="texto-pequeno">Visível no site do SenseWay · <a href="../pages/local.html?id=${esc(l.id)}">ver página</a></span>
+            <span class="texto-pequeno">Visível no site do SenseWay · <a href="../pages/locais.html?id=${esc(l.id)}#local">ver página</a></span>
             <a href="meus-locais.html?id=${esc(l.id)}#cadastro" class="btn btn--secundario btn--pequeno">${icone('lapis')} Editar local</a>
           </div>
         </article>`).join('')
@@ -920,10 +1144,10 @@ const TELAS = {
     $('#ultima-mensagem').innerHTML = recente
       ? `<strong>${esc(recente.usuario.nome)} · ${esc(formatarHora(recente.ultima.dataHora))}</strong> "${esc(recente.ultima.texto)}"`
       : 'Nenhuma mensagem por enquanto.';
-    await formulario;
+    await Promise.all([formulario, caixa]);
   },
 
-  // Formulário "Cadastre seu local" (parte da tela meus-locais)
+  // Formulário "Cadastre seu local" (parte da tela meus-locais: #cadastro)
   async formularioLocal() {
     const form = $('#form-local');
     const { foto: campoFoto, nome, descricao } = form.elements;
@@ -939,7 +1163,15 @@ const TELAS = {
         : 'A descrição aparece aqui enquanto você digita.';
     };
     const mostrarFoto = (arquivo) => {
-      if (!arquivo?.type.startsWith('image/')) return;
+      if (!arquivo) return;
+      try {
+        validarImagem(arquivo);
+      } catch (erro) {
+        campoFoto.value = '';
+        mostrarMensagem(form, erro.message);
+        return;
+      }
+      mostrarMensagem(form, '');
       previaFoto.src = URL.createObjectURL(arquivo);
       $('#texto-dropzone').textContent = arquivo.name;
     };
@@ -982,8 +1214,8 @@ const TELAS = {
     atualizarPrevia();
   },
 
-  // mensagens.html  ou  ?conversa=1
-  async mensagens() {
+  // Caixa de mensagens (parte da tela meus-locais: #mensagens ou ?conversa=1#mensagens)
+  async caixaMensagens() {
     const listaConversas = $('#lista-conversas');
     const painel = $('#painel-conversa');
     const busca = $('#busca-conversa');
@@ -1036,19 +1268,19 @@ const TELAS = {
         <div class="chat-contexto">
           <img src="${esc(caminhoImagem(local?.foto))}" alt="">
           <span class="conversa-info"><span class="texto-pequeno">Conversa sobre o local</span><br><strong>${esc(nomeDoLocal(conversa.localId))}</strong></span>
-          <a href="../pages/local.html?id=${esc(conversa.localId)}" class="link-pequeno">Ver local</a>
+          <a href="../pages/locais.html?id=${esc(conversa.localId)}#local" class="link-pequeno">Ver local</a>
         </div>
-        <div class="chat-mensagens" id="mensagens">${conversa.mensagens.map(balao).join('')}</div>
+        <div class="chat-mensagens" id="historico-chat">${conversa.mensagens.map(balao).join('')}</div>
         <form id="form-resposta" class="chat-resposta" action="#" method="post">
           <div class="campo campo--branco">
             <label for="resposta">Sua resposta para ${esc(conversa.usuario.nome.split(' ')[0])}</label>
-            <textarea id="resposta" name="resposta" placeholder="Escreva uma resposta clara e acolhedora" required></textarea>
+            <textarea id="resposta" name="resposta" maxlength="${LIMITES.texto}" placeholder="Escreva uma resposta clara e acolhedora" required></textarea>
           </div>
           <p class="mensagem-form" data-mensagem role="alert"></p>
           <div class="grupo-botoes"><button type="submit" class="btn btn--primario">${icone('seta-direita')} Enviar resposta</button></div>
         </form>`;
-      const caixa = $('#mensagens');
-      caixa.scrollTop = caixa.scrollHeight;
+      const historico = $('#historico-chat');
+      historico.scrollTop = historico.scrollHeight;
       aoEnviar($('#form-resposta'), async (dados) => {
         conversa.mensagens.push(await responderConversa(conversa.id, dados.resposta));
         mostrarLista();
@@ -1072,14 +1304,14 @@ const TELAS = {
 };
 
 // ---------- Início ----------
-montarLayout();
-desenharIcones();
-ligarComportamentosGerais();
-revelador.preparar(document.body);
+// Página protegida sem login: vai direto para a tela de entrar e não monta nada
+if (protegerPagina()) {
+  montarLayout();
+  desenharIcones();
+  ligarComportamentosGerais();
+  revelador.preparar(document.body);
+  vigiarSessao();
 
-// Se algo falhar ao carregar, a mensagem aparece no lugar do "Carregando..."
-Promise.resolve(TELAS[document.body.dataset.pagina]?.()).catch((erro) => {
-  const alvo = $('.carregando, [data-carregando]');
-  if (alvo) alvo.textContent = erro.message;
-  console.error(erro);
-});
+  // Se algo falhar ao carregar, a mensagem aparece no lugar do "Carregando..."
+  Promise.resolve(TELAS[document.body.dataset.pagina]?.()).catch((erro) => falhou(document.body, erro));
+}

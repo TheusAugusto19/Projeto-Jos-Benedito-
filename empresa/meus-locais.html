@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http://localhost:3000; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="description" content="Gerencie os locais da sua empresa.">
     <title>Meus locais | SenseWay</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,7 +14,7 @@
 </head>
 <body data-pagina="meus-locais" data-area="empresa" data-nav="meus-locais">
     <main class="container">
-        <!-- meus-locais.html | #cadastro (?id=1#cadastro edita) -->
+        <!-- meus-locais.html | #cadastro (?id=1#cadastro edita) | #mensagens (?conversa=1#mensagens) -->
         <div data-modo="lista" data-titulo="Meus locais" data-nav="meus-locais">
             <div class="linha-voltar">
                 <a href="acesso.html" class="link-voltar" data-voltar><span data-icone="seta-esquerda"></span> Voltar</a>
@@ -45,7 +46,7 @@
                         <h2 id="titulo-msgs">Mensagens dos usuários</h2>
                         <p class="texto-pequeno">Acompanhe as perguntas sobre seu local e ajude as pessoas a planejar a visita.</p>
                         <div id="ultima-mensagem" class="previa-mensagem">Carregando...</div>
-                        <a href="mensagens.html" class="btn btn--primario btn--bloco"><span data-icone="seta-direita"></span> Abrir caixa de mensagens</a>
+                        <a href="#mensagens" class="btn btn--primario btn--bloco"><span data-icone="seta-direita"></span> Abrir caixa de mensagens</a>
                     </section>
                     <section class="cartao">
                         <h2>Seu cadastro, sempre atualizado</h2>
@@ -118,7 +119,7 @@
                             <label for="foto" class="dropzone" id="dropzone">
                                 <span data-icone="upload"></span>
                                 <span id="texto-dropzone">Arraste uma foto ou escolha um arquivo</span>
-                                <input type="file" id="foto" name="foto" accept="image/*">
+                                <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp">
                             </label>
                         </div>
                         <p class="mensagem-form" data-mensagem role="alert"></p>
@@ -146,6 +147,45 @@
                         <p class="texto-pequeno">Detalhes como degraus, iluminação e nível de ruído ajudam as pessoas a decidir se o local é confortável para elas.</p>
                     </section>
                 </aside>
+            </div>
+        </div>
+
+        <div data-modo="mensagens" data-titulo="Mensagens dos usuários" data-nav="mensagens" hidden>
+            <div class="linha-voltar">
+                <a href="#lista" class="link-voltar"><span data-icone="seta-esquerda"></span> Voltar</a>
+                <span class="trilha">SenseWay / Área da empresa</span>
+            </div>
+
+            <div class="topo-pagina topo-pagina--empresa">
+                <span class="sobretitulo">Atendimento da empresa</span>
+                <h1>Mensagens dos usuários</h1>
+                <p>Leia as dúvidas sobre seus locais e responda com informações claras e acolhedoras.</p>
+            </div>
+
+            <div class="chat">
+                <section class="chat-lista" aria-labelledby="titulo-conversas">
+                    <div class="chat-lista-topo">
+                        <h2 id="titulo-conversas">Conversas</h2>
+                        <div class="busca">
+                            <span data-icone="busca"></span>
+                            <label for="busca-conversa" class="sr-only">Buscar por nome</label>
+                            <input type="search" id="busca-conversa" placeholder="Buscar por nome">
+                        </div>
+                        <label for="filtro-local" class="sr-only">Filtrar por local</label>
+                        <select id="filtro-local">
+                            <option value="">Todos os locais</option>
+                        </select>
+                    </div>
+                    <!-- Lista montada pelo js/app.js -->
+                    <div id="lista-conversas" class="conversas">
+                        <p class="carregando carregando--recuo">Carregando conversas...</p>
+                    </div>
+                    <p class="chat-lista-rodape"><span data-icone="cadeado"></span> As conversas ficam na área da sua empresa.</p>
+                </section>
+
+                <section id="painel-conversa" class="chat-painel" aria-live="polite">
+                    <div class="chat-vazio">Escolha uma conversa para ler e responder.</div>
+                </section>
             </div>
         </div>
     </main>

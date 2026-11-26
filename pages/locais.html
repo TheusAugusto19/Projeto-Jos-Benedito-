@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http://localhost:3000; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="description" content="Encontre espaços acessíveis e confortáveis.">
     <title>Sugestões de locais | SenseWay</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,20 +14,74 @@
 </head>
 <body data-pagina="locais" data-area="usuario" data-nav="locais">
     <main class="container">
-        <div class="topo-pagina">
-            <h1>Sugestões de locais</h1>
-            <p>Encontre espaços acessíveis e confortáveis para você se sentir bem em qualquer lugar.</p>
+        <!-- locais.html | ?id=1#local (detalhe) | #favoritos -->
+        <div data-modo="lista" data-titulo="Sugestões de locais" data-nav="locais">
+            <div class="topo-pagina">
+                <h1>Sugestões de locais</h1>
+                <p>Encontre espaços acessíveis e confortáveis para você se sentir bem em qualquer lugar.</p>
+            </div>
+
+            <div class="busca" role="search">
+                <span data-icone="busca"></span>
+                <label for="busca-locais" class="sr-only">Pesquisar locais</label>
+                <input type="search" id="busca-locais" placeholder="Pesquisar locais acessíveis...">
+            </div>
+
+            <!-- Os cards são montados pelo js/app.js -->
+            <div id="lista-locais" class="grade-locais" aria-live="polite">
+                <p class="carregando">Carregando locais...</p>
+            </div>
         </div>
 
-        <div class="busca" role="search">
-            <span data-icone="busca"></span>
-            <label for="busca-locais" class="sr-only">Pesquisar locais</label>
-            <input type="search" id="busca-locais" placeholder="Pesquisar locais acessíveis...">
+        <div data-modo="local" data-titulo="Detalhe do local" data-nav="locais" hidden>
+            <a href="locais.html" class="link-voltar" data-voltar><span data-icone="seta-esquerda"></span> Voltar</a>
+
+            <div class="topo-pagina">
+                <h1>Detalhe do local</h1>
+                <p>Conheça o espaço e entre em contato com a empresa.</p>
+            </div>
+
+            <div class="layout-2-1">
+                <!-- Preenchido pelo js/app.js (locais.html?id=1#local) -->
+                <article id="detalhe-local" class="cartao detalhe-local" aria-live="polite">
+                    <p class="carregando">Carregando local...</p>
+                </article>
+
+                <aside class="cartao" aria-labelledby="titulo-mensagem">
+                    <h2 id="titulo-mensagem">Enviar mensagem à empresa</h2>
+                    <p class="texto-pequeno">Use esta opção para entrar em contato com a empresa e receber respostas sobre acessibilidade, horários e dúvidas específicas.</p>
+                    <form id="form-mensagem" class="formulario" action="#" method="post">
+                        <div class="campo">
+                            <label for="mensagem" class="sr-only">Sua mensagem</label>
+                            <textarea id="mensagem" name="mensagem" placeholder="Escreva sua dúvida para a empresa" required></textarea>
+                        </div>
+                        <p class="mensagem-form" data-mensagem role="status"></p>
+                        <button type="submit" class="btn btn--primario btn--bloco"><span data-icone="envelope"></span> Enviar mensagem</button>
+                        <p class="texto-pequeno">A mensagem será enviada para a equipe responsável pelo local e você poderá acompanhar a resposta na sua área de mensagens.</p>
+                    </form>
+                </aside>
+            </div>
         </div>
 
-        <!-- Os cards são montados pelo js/app.js -->
-        <div id="lista-locais" class="grade-locais" aria-live="polite">
-            <p class="carregando">Carregando locais...</p>
+        <div data-modo="favoritos" data-titulo="Favoritos" data-nav="favoritos" hidden>
+            <a href="#lista" class="link-voltar"><span data-icone="seta-esquerda"></span> Voltar</a>
+
+            <div class="topo-pagina">
+                <h1>Favoritos</h1>
+                <p>Os locais que você salvou, em um só lugar.</p>
+            </div>
+
+            <div id="lista-favoritos" class="lista-cartoes" aria-live="polite">
+                <p class="carregando">Carregando favoritos...</p>
+            </div>
+
+            <!-- Mostrado quando não há favoritos -->
+            <section id="favoritos-vazio" class="cartao estado-vazio" hidden>
+                <div class="quadrado-icone"><span data-icone="coracao"></span></div>
+                <h2>Nenhum favorito ainda!</h2>
+                <p class="texto-pequeno">Toque no coração de um local para salvá-lo aqui.</p>
+                <p><a href="#lista" class="btn btn--primario btn--pequeno">Explorar locais</a></p>
+            </section>
         </div>
     </main>
 

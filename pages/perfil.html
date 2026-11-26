@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http://localhost:3000; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="description" content="Seus dados e sua experiência no SenseWay.">
     <title>Meu perfil | SenseWay</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,7 +14,7 @@
 </head>
 <body data-pagina="perfil" data-area="usuario" data-nav="perfil">
     <main class="container">
-        <!-- perfil.html | #editar | #tutelado -->
+        <!-- perfil.html | #editar | #tutelado | #preferencias (?tutelado=1#preferencias = de um tutelado) -->
         <div data-modo="perfil" data-titulo="Meu perfil">
             <a href="locais.html" class="link-voltar" data-voltar><span data-icone="seta-esquerda"></span> Voltar</a>
 
@@ -39,11 +40,11 @@
                 </section>
 
                 <section class="cartao perfil-acoes" aria-label="Ações do perfil">
-                    <a href="questionario.html" class="link-destaque">Faça seu cadastro personalizado<br>Clique aqui!</a>
+                    <a href="perfil.html#preferencias" class="link-destaque">Faça seu cadastro personalizado<br>Clique aqui!</a>
                     <a href="#editar" class="btn btn--primario btn--grande">Editar</a>
                     <a href="avaliacoes.html" class="btn btn--secundario btn--bloco">Minhas avaliações</a>
                     <hr class="divisor">
-                    <button type="button" id="botao-sair" class="btn btn--sair">Sair</button>
+                    <button type="button" class="btn btn--sair" data-sair>Sair</button>
                 </section>
 
                 <div class="pilha">
@@ -54,6 +55,21 @@
                             <p class="texto-pequeno">Complete seu perfil para personalizar sua experiência no SenseWay.</p>
                         </div>
                     </a>
+                    <section class="cartao" aria-labelledby="titulo-privacidade">
+                        <h2 id="titulo-privacidade">Privacidade e dados</h2>
+                        <p class="texto-pequeno" id="info-consentimento">Carregando...</p>
+                        <a href="acesso.html#termos" class="link-pequeno">Ler o termo de dados</a>
+                        <div class="zona-perigo">
+                            <button type="button" class="btn btn--sair btn--pequeno" id="botao-excluir">Revogar consentimento e excluir conta</button>
+                            <div id="confirmar-exclusao" class="confirmar-exclusao" role="alert" hidden>
+                                <p class="texto-pequeno">Isso apaga os seus dados e encerra o seu acesso ao SenseWay. Não é possível desfazer.</p>
+                                <div class="grupo-botoes">
+                                    <button type="button" class="btn btn--sair btn--pequeno" id="botao-confirmar-exclusao">Sim, excluir minha conta</button>
+                                    <button type="button" class="btn btn--secundario btn--pequeno" id="botao-cancelar-exclusao">Cancelar</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
                     <section id="cartao-tutelados" class="cartao" hidden>
                         <h2>Seus tutelados</h2>
                         <ul id="lista-tutelados" class="lista-tutelados"></ul>
@@ -76,7 +92,7 @@
                     <h2 id="titulo-foto">Foto do perfil</h2>
                     <p class="texto-suave">Mantenha seu avatar visível e reconhecível.</p>
                     <label for="foto" class="btn btn--secundario btn--pequeno espaco-acima">Trocar foto</label>
-                    <input type="file" id="foto" name="foto" accept="image/*" class="sr-only" form="form-editar-perfil">
+                    <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" class="sr-only" form="form-editar-perfil">
                 </section>
 
                 <section class="cartao" aria-labelledby="titulo-dados">
@@ -151,6 +167,28 @@
                     <a href="#perfil" class="btn btn--sair">Sair</a>
                 </aside>
             </div>
+        </div>
+
+        <div data-modo="preferencias" data-titulo="Questionário" hidden>
+            <a href="perfil.html" class="link-voltar"><span data-icone="seta-esquerda"></span> Voltar</a>
+
+            <div class="topo-pagina">
+                <h1>Questionário</h1>
+                <p>Personalize suas preferências de acessibilidade.</p>
+            </div>
+
+            <section class="cartao questionario" aria-labelledby="titulo-questionario">
+                <h2 id="titulo-questionario">Suas preferências de acessibilidade</h2>
+                <p class="texto-suave espaco-abaixo">Responda às perguntas abaixo para personalizar suas sugestões.</p>
+                <form id="form-questionario" class="formulario" action="#" method="post">
+                    <!-- As perguntas vêm do banco (data/banco.json, "questionario") -->
+                    <div id="lista-perguntas" class="lista-perguntas">
+                        <p class="carregando">Carregando perguntas...</p>
+                    </div>
+                    <p class="mensagem-form" data-mensagem role="alert"></p>
+                    <button type="submit" class="btn btn--primario btn--largo">Cadastrar</button>
+                </form>
+            </section>
         </div>
     </main>
 

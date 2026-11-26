@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' http://localhost:3000; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="description" content="Entre ou cadastre-se no SenseWay.">
     <title>Acesse sua conta | SenseWay</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,7 +14,7 @@
 </head>
 <body data-pagina="acesso" data-area="publico">
     <main class="container">
-        <!-- acesso.html = entrar | #cadastro = criar conta | #nova-senha -->
+        <!-- acesso.html = entrar | #cadastro = criar conta | #nova-senha | #termos = termo de dados -->
         <div data-modo="entrar" data-titulo="Acesse sua conta">
             <a href="../index.html" class="link-voltar" data-voltar><span data-icone="seta-esquerda"></span> Voltar</a>
 
@@ -82,7 +83,7 @@
                         <div class="campos-duplos">
                             <div class="campo">
                                 <label for="senha">Senha</label>
-                                <input type="password" id="senha" name="senha" placeholder="Mínimo 8 caracteres" autocomplete="new-password" minlength="8" required>
+                                <input type="password" id="senha" name="senha" placeholder="8+ caracteres, com letras e números" autocomplete="new-password" minlength="8" required>
                             </div>
                             <div class="campo">
                                 <label for="confirmarSenha">Confirmar senha</label>
@@ -96,9 +97,14 @@
                                 <label><input type="radio" name="tutor" value="nao"> Não</label>
                             </div>
                         </fieldset>
+                        <div class="termo-bloco">
+                            <!-- Texto vem do banco (data/banco.json, "termo"); aceite fica registrado com a versão -->
+                            <div class="termo-caixa" data-termo tabindex="0" role="region" aria-label="Texto do termo de aceite">Carregando o termo...</div>
+                            <a href="#termos" class="link-pequeno" target="_blank" rel="noopener">Abrir o termo em uma página inteira</a>
+                        </div>
                         <label class="aceite">
                             <input type="checkbox" id="aceite-usuario" name="aceiteTermos" value="sim" required>
-                            <span>Li e concordo com os <a href="#termos">Termos de uso</a> e a <a href="#privacidade">Política de privacidade</a>.</span>
+                            <span data-termo-aceite>Li e concordo com os termos descritos acima e autorizo o tratamento dos meus dados pessoais.</span>
                         </label>
                         <p class="mensagem-form" data-mensagem role="alert"></p>
                         <button type="submit" class="btn btn--primario btn--bloco">Criar conta</button>
@@ -141,6 +147,18 @@
                     </form>
                 </section>
             </div>
+        </div>
+        <div data-modo="termos" data-titulo="Termo de dados" hidden>
+            <a href="#cadastro" class="link-voltar"><span data-icone="seta-esquerda"></span> Voltar ao cadastro</a>
+
+            <div class="topo-pagina">
+                <h1>Termo de Aceite e Consentimento</h1>
+                <p>Como o SenseWay coleta, usa e protege os seus dados pessoais.</p>
+            </div>
+
+            <article class="cartao termo-pagina" aria-label="Termo de Aceite e Consentimento para Tratamento de Dados Pessoais">
+                <div data-termo>Carregando o termo...</div>
+            </article>
         </div>
     </main>
 
