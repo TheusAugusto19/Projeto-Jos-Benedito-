@@ -19,6 +19,16 @@
                 <p>Encontre espaços acessíveis e confortáveis para você se sentir bem em qualquer lugar.</p>
             </div>
 
+            <!-- Sugestões: cruza o questionário (anamnese) da pessoa com os recursos de cada local -->
+            <section class="cartao sugestao-perfil" aria-labelledby="titulo-sugestao">
+                <div class="sugestao-perfil-topo">
+                    <h2 id="titulo-sugestao"><span data-icone="lampada"></span> Sugestões para <span id="sugestao-voce" hidden>você</span></h2>
+                    <label for="perfil-sugestao" class="sr-only">Mostrar sugestões para</label>
+                    <select id="perfil-sugestao"></select>
+                </div>
+                <p id="sugestao-explicacao" class="texto-pequeno" aria-live="polite">Carregando seu questionário...</p>
+            </section>
+
             <div class="busca" role="search">
                 <span data-icone="busca"></span>
                 <label for="busca-locais" class="sr-only">Pesquisar locais</label>

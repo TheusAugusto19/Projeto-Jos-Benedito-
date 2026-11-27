@@ -643,6 +643,57 @@ async function enviarMensagem(localId, texto) {
   if (!MOCK) return chamarApi('/mensagens', { metodo: 'POST', corpo });
 }
 
+// ---------- Sugestões: questionário (anamnese) x recursos do local ----------
+// Cada resposta do questionário aponta os recursos que ajudam a pessoa, com um
+// peso (3 = muito importante, 1 = ajuda). Locais com mais recursos pedidos sobem.
+const NECESSIDADES = [
+  { pergunta: 'dificuldadesLocomocao', resposta: 'Sim', recursos: { 'Rampas de acesso': 3, Elevador: 2, 'Banheiro adaptado': 2 } },
+  { pergunta: 'recursosAcessibilidade', resposta: 'Sim', recursos: { 'Piso tátil': 1, 'Sinalização inclusiva': 1, 'Cardápio acessível': 1 } },
+  { pergunta: 'diagnostico', resposta: 'Sim', recursos: { 'Espaço sensorial': 2, 'Ambiente silencioso': 1 } },
+  { pergunta: 'fatoresDesconforto', resposta: 'Música alta', recursos: { 'Ambiente silencioso': 3 } },
+  { pergunta: 'fatoresDesconforto', resposta: 'Iluminação forte', recursos: { 'Iluminação suave': 3 } },
+  { pergunta: 'fatoresDesconforto', resposta: 'Grande movimentação de pessoas', recursos: { 'Espaço sensorial': 2, 'Ambiente silencioso': 1 } }
+];
+
+// "Que tipo de local mais frequenta?" x categoria do local
+const CATEGORIA_DO_LOCAL = { Shopping: 'Comércio', Mercado: 'Comércio', Restaurante: 'Alimentação', Parque: 'Lazer', Cinema: 'Cultura' };
+const PESO_CATEGORIA = 2;
+
+const semAcento = (texto) => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// O que a pessoa precisa: { recurso: peso } (vazio = questionário sem necessidades)
+function necessidades(respostas) {
+  const pesos = {};
+  if (!respostas) return pesos;
+  NECESSIDADES.forEach((n) => {
+    if (![].concat(respostas[n.pergunta] || []).includes(n.resposta)) return;
+    Object.entries(n.recursos).forEach(([recurso, peso]) => { pesos[recurso] = Math.max(pesos[recurso] || 0, peso); });
+  });
+  return pesos;
+}
+
+// Compatibilidade de 0 a 100 entre a pessoa e um local, com os motivos
+function compatibilidade(local, respostas) {
+  const pesos = necessidades(respostas);
+  const categorias = (respostas.locaisFrequenta || []).map((c) => CATEGORIA_DO_LOCAL[c]).filter(Boolean);
+  const total = Object.values(pesos).reduce((soma, p) => soma + p, 0) + (categorias.length ? PESO_CATEGORIA : 0);
+  if (!total) return null;
+
+  const pedidos = Object.keys(pesos).sort((a, b) => pesos[b] - pesos[a]);
+  const atende = pedidos.filter((r) => local.recursos.includes(r));
+  const faltam = pedidos.filter((r) => !local.recursos.includes(r));
+  const frequenta = categorias.includes(local.categoria);
+  let pontos = atende.reduce((soma, r) => soma + pesos[r], 0) + (frequenta ? PESO_CATEGORIA : 0);
+
+  // "Quais ambientes costuma evitar?": se citar o tipo deste local, ele desce
+  const evita = semAcento(respostas.ambientesEvita);
+  const evitado = Boolean(evita) && (evita.includes(semAcento(local.categoria))
+    || Object.entries(CATEGORIA_DO_LOCAL).some(([tipo, categoria]) => categoria === local.categoria && evita.includes(semAcento(tipo))));
+  if (evitado) pontos -= PESO_CATEGORIA;
+
+  return { porcentagem: Math.max(0, Math.round((pontos / total) * 100)), atende, faltam, frequenta, evitado };
+}
+
 // Botão de favorito (coração), com ou sem texto
 function botaoFavorito(localId, favoritado, comTexto = false) {
   const rotulo = favoritado ? 'Remover dos favoritos' : 'Salvar nos favoritos';
@@ -675,23 +726,60 @@ Object.assign(TELAS, {
     const lista = $('#lista-locais');
     const busca = $('#busca-locais');
     const listaFavoritos = $('#lista-favoritos');
-    const semAcento = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const seletorPessoa = $('#perfil-sugestao');
+    const explicacao = $('#sugestao-explicacao');
     let locais = [];
     let favoritos = [];
+    let pessoas = []; // você e seus tutelados, cada um com o próprio questionário
+    const pessoaEscolhida = () => pessoas.find((p) => p.chave === seletorPessoa.value) || pessoas[0];
     const marcarFavorito = (id, favoritado) => {
       favoritos = favoritado ? [...favoritos, id] : favoritos.filter((i) => i !== id);
     };
 
+    // Explica de quem são as sugestões e o que foi levado em conta
+    const mostrarExplicacao = () => {
+      const pessoa = pessoaEscolhida();
+      if (!pessoa) return;
+      const linkQuestionario = `perfil.html${pessoa.tuteladoId ? `?tutelado=${encodeURIComponent(pessoa.tuteladoId)}` : ''}#preferencias`;
+      const pedidos = Object.keys(necessidades(pessoa.respostas));
+      const frequenta = pessoa.respostas?.locaisFrequenta || [];
+      if (!pessoa.respostas) {
+        explicacao.innerHTML = `${pessoa.chave === 'voce' ? 'Você' : esc(pessoa.nome)} ainda não respondeu o questionário. <a href="${linkQuestionario}">Responder agora</a> para ver primeiro os locais que combinam.`;
+      } else if (!pedidos.length && !frequenta.length) {
+        explicacao.innerHTML = `Pelo questionário de ${esc(pessoa.nome)}, nenhum recurso específico é necessário: todos os locais servem. <a href="${linkQuestionario}">Revisar respostas</a>`;
+      } else {
+        const partes = [pedidos.length && `precisa de ${pedidos.join(', ')}`, frequenta.length && `costuma ir a ${frequenta.join(', ')}`].filter(Boolean);
+        explicacao.innerHTML = `Ordenado pelo que combina com ${esc(pessoa.nome)}: ${esc(partes.join('; '))}. <a href="${linkQuestionario}">Revisar respostas</a>`;
+      }
+    };
+
+    // Quadro de compatibilidade do cartão
+    const quadroCompatibilidade = (c, primeiro) => (c ? `
+      <div class="compat${primeiro && c.porcentagem > 0 ? ' compat--destaque' : ''}">
+        <div class="compat-topo">
+          <strong>${primeiro && c.porcentagem > 0 ? 'Mais indicado · ' : ''}${c.porcentagem}% compatível</strong>
+          <progress max="100" value="${c.porcentagem}" aria-hidden="true"></progress>
+        </div>
+        ${c.atende.length || c.frequenta ? `<p class="compat-sim">${icone('check')} ${esc([...c.atende, ...(c.frequenta ? ['tipo de local que frequenta'] : [])].join(' · '))}</p>` : ''}
+        ${c.faltam.length ? `<p class="compat-nao">Não tem: ${esc(c.faltam.join(', '))}</p>` : ''}
+        ${c.evitado ? '<p class="compat-nao">Tipo de ambiente que costuma evitar</p>' : ''}
+      </div>` : '');
+
     const mostrarLista = () => {
       const termo = semAcento(busca.value.trim());
-      const filtrados = locais.filter((l) => semAcento(`${l.nome} ${l.descricao} ${l.categoria} ${l.recursos.join(' ')}`).includes(termo));
+      const respostas = pessoaEscolhida()?.respostas;
+      const filtrados = locais
+        .filter((l) => semAcento(`${l.nome} ${l.descricao} ${l.categoria} ${l.recursos.join(' ')}`).includes(termo))
+        .map((l) => ({ local: l, compat: respostas ? compatibilidade(l, respostas) : null }))
+        .sort((a, b) => (b.compat?.porcentagem ?? 0) - (a.compat?.porcentagem ?? 0));
       lista.innerHTML = filtrados.length
-        ? filtrados.map((l) => `
+        ? filtrados.map(({ local: l, compat }, i) => `
           <article class="cartao card-local">
             <div class="card-local-topo">
               <h2><a href="locais.html?id=${esc(l.id)}#local">${esc(l.nome)}</a></h2>
               ${botaoFavorito(l.id, favoritos.includes(l.id))}
             </div>
+            ${quadroCompatibilidade(compat, i === 0)}
             <p>${esc(l.descricao)}</p>
             <div class="selos">${selos(l.recursos)}</div>
           </article>`).join('')
@@ -716,6 +804,10 @@ Object.assign(TELAS, {
     };
 
     busca.addEventListener('input', mostrarLista);
+    seletorPessoa.addEventListener('change', () => {
+      mostrarExplicacao();
+      mostrarLista();
+    });
     ligarFavoritos(lista, marcarFavorito);
     listaFavoritos.addEventListener('click', async (evento) => {
       const botao = evento.target.closest('[data-remover]');
@@ -730,7 +822,18 @@ Object.assign(TELAS, {
 
     const detalhe = this.detalheLocal(marcarFavorito);
     try {
-      [locais, favoritos] = await Promise.all([listarLocais(), listarIdsFavoritos()]);
+      let usuario;
+      [locais, favoritos, usuario] = await Promise.all([listarLocais(), listarIdsFavoritos(), buscarUsuario()]);
+      const temRespostas = (p) => Boolean(p && Object.keys(p).length);
+      pessoas = [
+        { chave: 'voce', nome: 'você', respostas: temRespostas(usuario.preferencias) ? usuario.preferencias : null },
+        ...(usuario.tutelados || []).map((t) => ({ chave: `tutelado-${t.id}`, tuteladoId: t.id, nome: t.nome, respostas: temRespostas(t.preferencias) ? t.preferencias : null }))
+      ];
+      seletorPessoa.innerHTML = pessoas.map((p) => `<option value="${esc(p.chave)}">${p.chave === 'voce' ? 'Você' : esc(p.nome)}</option>`).join('');
+      seletorPessoa.hidden = pessoas.length === 1; // sem tutelados, o título já diz "para você"
+      $('#sugestao-voce').hidden = pessoas.length > 1;
+      seletorPessoa.value = (pessoas.find((p) => p.respostas) || pessoas[0]).chave; // começa por quem já respondeu
+      mostrarExplicacao();
       mostrarLista();
       mostrarFavoritos();
     } catch (erro) {
@@ -1147,6 +1250,13 @@ async function listarLocaisDaEmpresa() {
   return locais.filter((l) => l.empresaId === empresa.id);
 }
 
+// Recursos de acessibilidade de um local: as mesmas opções que a empresa responde no
+// questionário ("Quais adaptações o local oferece?"), mais a iluminação suave.
+async function listarRecursos() {
+  const adaptacoes = (await listarPerguntas('empresa')).find((p) => p.id === 'adaptacoes');
+  return [...adaptacoes.opcoes, 'Iluminação suave'];
+}
+
 // Cria (sem id) ou atualiza (com id). A foto vai por FormData no back-end real.
 async function salvarLocal(dados) {
   exigir(dados.nome, 'Informe o nome do local.', LIMITES.nome);
@@ -1158,8 +1268,10 @@ async function salvarLocal(dados) {
     cidade: dados.cidade.trim(),
     descricao: dados.descricao.trim(),
     resumo: dados.descricao.trim().slice(0, 140),
-    recursos: dados.recursos || []
+    recursos: [] // preenchido abaixo, só com recursos conhecidos
   };
+  const conhecidos = await listarRecursos();
+  corpo.recursos = (dados.recursos || []).filter((r) => conhecidos.includes(r));
   if (!MOCK) {
     return dados.id
       ? chamarApi(`/locais/${encodeURIComponent(dados.id)}`, { metodo: 'PUT', corpo })
@@ -1304,12 +1416,22 @@ Object.assign(TELAS, {
       ir('meus-locais.html?publicado=1');
     });
 
+    // Recursos: opções do questionário da empresa; num local novo, já vêm marcadas
+    // as adaptações que a empresa disse oferecer
+    const [recursos, empresa] = await Promise.all([listarRecursos(), buscarEmpresa()]);
+    $('#opcoes-recursos').innerHTML = recursos
+      .map((r) => `<label><input type="checkbox" name="recursos" value="${esc(r)}"> ${esc(r)}</label>`).join('');
+    const marcarRecursos = (lista) => form.querySelectorAll('input[name="recursos"]').forEach((caixa) => { caixa.checked = lista.includes(caixa.value); });
+
     const idEdicao = parametro('id');
-    if (!idEdicao) return;
+    if (!idEdicao) {
+      marcarRecursos(empresa.questionario?.adaptacoes || []);
+      return;
+    }
     const local = await buscarLocal(idEdicao);
     $('#status-local').textContent = 'Publicado';
     ['id', 'nome', 'categoria', 'cidade', 'descricao'].forEach((campo) => { form.elements[campo].value = local[campo]; });
-    form.querySelectorAll('input[name="recursos"]').forEach((caixa) => { caixa.checked = local.recursos.includes(caixa.value); });
+    marcarRecursos(local.recursos);
     previaFoto.src = caminhoImagem(local.foto);
     atualizarPrevia();
   }

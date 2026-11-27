@@ -43,7 +43,7 @@
       "descricao": "O Café Aurora oferece um ambiente calmo e acolhedor, com iluminação suave e pouco ruído. O espaço possui acesso adaptado para cadeirantes e áreas mais silenciosas para pessoas sensíveis a estímulos.",
       "foto": "img/locais/cafe-aurora.jpg",
       "recursos": [
-        "Acesso para cadeirantes",
+        "Rampas de acesso",
         "Ambiente silencioso",
         "Iluminação suave"
       ],
@@ -59,8 +59,7 @@
       "descricao": "A Praça Harmonia conta com caminhos acessíveis, bancos adaptados e ambiente tranquilo para lazer ao ar livre. O local possui baixa movimentação sonora e fácil circulação para pessoas com mobilidade reduzida.",
       "foto": "img/locais/praca-harmonia.jpg",
       "recursos": [
-        "Caminhos acessíveis",
-        "Bancos adaptados",
+        "Rampas de acesso",
         "Ambiente silencioso"
       ],
       "publicado": true
@@ -75,7 +74,7 @@
       "descricao": "A Biblioteca NovaMente oferece espaços silenciosos e organizados, ideais para foco e conforto sensorial. O ambiente possui acessibilidade física, áreas reservadas e iluminação confortável.",
       "foto": "img/locais/biblioteca-novamente.jpg",
       "recursos": [
-        "Acesso para cadeirantes",
+        "Rampas de acesso",
         "Ambiente silencioso",
         "Iluminação suave"
       ],
@@ -93,7 +92,7 @@
       "recursos": [
         "Elevador",
         "Banheiro adaptado",
-        "Sinalização acessível"
+        "Sinalização inclusiva"
       ],
       "publicado": true
     }

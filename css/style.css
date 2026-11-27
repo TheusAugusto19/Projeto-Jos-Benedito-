@@ -1033,6 +1033,117 @@ input[type='checkbox'] {
   margin-top: 12px;
 }
 
+/* Sugestões: questionário x recursos do local */
+.sugestao-perfil {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  background-color: var(--cor-lilas);
+  border-color: var(--cor-lilas-forte);
+}
+
+.sugestao-perfil-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.sugestao-perfil h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: var(--cor-marca-escura);
+}
+
+.sugestao-perfil select {
+  padding: 6px 10px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-pequeno);
+  background-color: var(--cor-superficie);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.compat {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: var(--raio-pequeno);
+  background-color: var(--cor-campo);
+  font-size: 12px;
+}
+
+.compat--destaque {
+  background-color: var(--cor-sucesso-fundo);
+}
+
+.compat-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.compat-topo strong {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.compat--destaque .compat-topo strong {
+  color: var(--cor-sucesso);
+}
+
+.compat progress {
+  flex: 1;
+  height: 6px;
+  border: none;
+  border-radius: 999px;
+  background-color: var(--cor-borda);
+  overflow: hidden;
+  appearance: none;
+}
+
+.compat progress::-webkit-progress-bar {
+  background-color: var(--cor-borda);
+}
+
+.compat progress::-webkit-progress-value {
+  background-color: var(--cor-primaria);
+  border-radius: 999px;
+}
+
+.compat progress::-moz-progress-bar {
+  background-color: var(--cor-primaria);
+  border-radius: 999px;
+}
+
+.compat--destaque progress::-webkit-progress-value {
+  background-color: var(--cor-sucesso);
+}
+
+.compat--destaque progress::-moz-progress-bar {
+  background-color: var(--cor-sucesso);
+}
+
+.compat-sim {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--cor-texto);
+}
+
+.compat-sim .icone {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--cor-sucesso);
+}
+
+.compat-nao {
+  color: var(--cor-texto-suave);
+}
+
 /* Detalhe do local */
 .detalhe-topo {
   display: flex;

@@ -52,7 +52,7 @@ Cada página agrupa telas que andam juntas. Cada tela é um `<div data-modo="...
 | `pages/acesso.html#cadastro` | Criar conta (com o termo de dados) |
 | `pages/acesso.html#nova-senha` | Redefinir senha (código por e-mail + nova senha) |
 | `pages/acesso.html#termos` | Termo de dados em página inteira |
-| `pages/locais.html` | Sugestões de locais |
+| `pages/locais.html` | Sugestões de locais, ordenadas pelo questionário da pessoa |
 | `pages/locais.html?id=2#local` | Detalhe do local 2 |
 | `pages/locais.html#favoritos` | Locais salvos |
 | `pages/avaliacoes.html` | Avaliações enviadas |
@@ -72,7 +72,7 @@ Cada página agrupa telas que andam juntas. Cada tela é um `<div data-modo="...
 
 ```mermaid
 flowchart LR
-  inicio[Início] --> entrar[Entrar]
+  inicio[Página inicial / landing] --> entrar[Entrar]
   inicio --> cadastro[Criar conta + termo]
   entrar <--> cadastro
   entrar --> novaSenha[Nova senha] --> entrar
@@ -121,7 +121,7 @@ As cores ficam no topo (`:root`): mudar a cor da marca é uma linha. Depois vêm
 |---|---|
 | `usuario` | Usuário logado, com o registro de aceite do termo |
 | `empresa` | Empresa logada |
-| `locais` | Os locais do site |
+| `locais` | Os locais do site; `recursos` usa as mesmas opções de "Quais adaptações o local oferece?" do questionário da empresa, mais "Iluminação suave" |
 | `favoritos` | Ids dos locais salvos |
 | `avaliacoes` | Avaliações enviadas |
 | `conversas` | Mensagens entre usuários e empresas |
@@ -134,12 +134,30 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 
 ## 2. Funções
 
+### Página inicial (landing page)
+
+- **Topo:** apresentação do SenseWay, com os botões "Explorar locais" e "Conheça nossa missão" e o cartão "Seu local pode fazer parte", que leva ao cadastro de empresa.
+- **Como funciona:** três cartões (encontre seu próximo lugar, compartilhe sua experiência, personalize suas sugestões).
+- **Sobre nós:** por que o SenseWay existe, com números de TEA e de pessoas com deficiência no Brasil.
+- **Para usuários e para empresas:** o que cada público encontra no site, com botões de criar conta e de cadastrar estabelecimento.
+- **Acessibilidade e LGPD:** baixa carga sensorial, Libras, interação simplificada e privacidade.
+- **Menu do topo** com atalhos para cada seção, botão "Acessar plataforma" e botão de **modo escuro** (vale para o site inteiro).
+- **Movimento:** o topo chega em sequência ao abrir, os tópicos entram em cascata ao rolar e os cartões sobem de leve no mouse; tudo fica parado para quem pede menos movimento no sistema.
+- Arquivos próprios: `index.html`, `css/landing.css` e `js/landing.js`. O resto do site usa `css/style.css` e `js/app.js`.
+
 ### Usuário
 
 - **Entrar e criar conta:** cadastro com nome, e-mail, data de nascimento, senha (com confirmação) e "você é tutor?".
 - **Termo de dados:** lido numa caixa rolável no cadastro, com aceite obrigatório.
 - **Nova senha com verificação por e-mail:** a pessoa informa o e-mail, recebe um código de 6 números e só então cria a nova senha. Dá para reenviar o código ou trocar o e-mail.
 - **Explorar locais:** lista com busca que ignora acentos (nome, descrição, categoria e recursos).
+- **Sugestões pelo questionário:** cruza o questionário (anamnese) da pessoa, ou de um tutelado escolhido na lista, com os recursos de cada local e ordena do mais compatível para o menos. Cada cartão mostra a porcentagem, o que o local atende e o que falta. As regras ficam em `NECESSIDADES` no `app.js`:
+  - Dificuldade de locomoção: rampas de acesso (peso 3), elevador e banheiro adaptado (peso 2).
+  - Usa recursos de acessibilidade: piso tátil, sinalização inclusiva e cardápio acessível (peso 1).
+  - Diagnóstico formal: espaço sensorial (peso 2) e ambiente silencioso (peso 1).
+  - Desconforto com música alta: ambiente silencioso (peso 3); com iluminação forte: iluminação suave (peso 3); com movimentação de pessoas: espaço sensorial (peso 2) e ambiente silencioso (peso 1).
+  - Tipo de local que mais frequenta, pela categoria do local: soma 2; ambiente que costuma evitar, quando cita o tipo do local: tira 2.
+  - Filas, cheiros fortes e "Outra" ainda não têm recurso correspondente.
 - **Detalhe do local:** foto, descrição, categoria, cidade, recursos de acessibilidade e botão "Avaliar este local".
 - **Mensagem para a empresa:** enviada a partir da página do local.
 - **Favoritos:** coração em cada local, com pulso ao marcar, e lista própria com "Ver local" e "Remover".
@@ -154,7 +172,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 
 - **Entrar e criar conta:** com mostrar/ocultar senha e aceite obrigatório do termo.
 - **Meus locais:** cartões com categoria, cidade, foto, descrição, link "ver página" e "Editar local".
-- **Cadastrar e editar local:** nome, categoria, cidade, descrição, recursos de acessibilidade e foto (escolher ou arrastar e soltar), com **prévia ao vivo** do cartão.
+- **Cadastrar e editar local:** nome, categoria, cidade, descrição, recursos de acessibilidade (as mesmas opções do questionário da empresa, já marcadas com as respostas dela num local novo) e foto (escolher ou arrastar e soltar), com **prévia ao vivo** do cartão.
 - **Aviso de publicação:** aparece "Local publicado" depois de salvar.
 - **Questionário da empresa:** aparece logo depois do cadastro e fica no menu, no mesmo formato de uma pergunta por vez. Pergunta segmento, funcionários, cidade, redes sociais, adaptações de acessibilidade, experiência com clientes neurodivergentes ou com deficiência, treinamento da equipe e feedbacks recebidos (se "Sim", abre uma caixa para escrever os principais comentários ou sugestões).
 - **Mensagens:** lista de conversas com busca por nome e filtro por local, e chat para responder. A última mensagem aparece no painel.
@@ -246,3 +264,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.9 | Nova página inicial (landing page) com sobre nós, como funciona, públicos, acessibilidade e LGPD, e modo escuro; botões levam às telas do site |
 | 1.9.1 | Modo escuro em todo o site: ligado na página inicial ou no cabeçalho de qualquer tela, fica salvo no navegador e vale para todas as páginas |
 | 1.9.2 | Página inicial mais suave: o topo chega em sequência ao abrir, os tópicos e as listas entram em cascata ao rolar e os cartões sobem de leve no mouse (tudo desligado para quem pede menos movimento) |
+| 1.9.3 | Sugestões de locais pelo questionário: cruza a anamnese do usuário ou do tutelado com os recursos dos locais e ordena pela compatibilidade; recursos do local seguem o questionário da empresa e já vêm marcados com as respostas dela |
