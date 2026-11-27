@@ -17,7 +17,7 @@ Esta documentação está dividida em três partes:
 
 ## 1. O que tem
 
-### Arquivos (15)
+### Arquivos (16)
 
 ```
 SenseWay/
@@ -35,6 +35,7 @@ SenseWay/
 ├── css/landing.css            Aparência da página inicial
 ├── js/app.js                  Comportamento do site (menos a página inicial)
 ├── js/tema.js                 Modo escuro de todo o site (lembrado no navegador)
+├── js/landing.js              Entrada suave dos tópicos da página inicial
 ├── data/banco.json            Banco de dados simulado
 ├── img/logoSenseWay.jpeg      Logo
 └── fonts/inter.woff2          Fonte Inter (hospedada no próprio site)
@@ -46,7 +47,7 @@ Cada página agrupa telas que andam juntas. Cada tela é um `<div data-modo="...
 
 | Endereço | Tela |
 |---|---|
-| `index.html` | Página inicial (landing page): sobre nós, como funciona, para usuários, para empresas, acessibilidade e LGPD |
+| `index.html` | Página inicial (landing page): sobre nós, como funciona, para usuários, para empresas, acessibilidade e LGPD. O topo chega em sequência ao abrir e os tópicos entram suaves ao rolar |
 | `pages/acesso.html` | Entrar |
 | `pages/acesso.html#cadastro` | Criar conta (com o termo de dados) |
 | `pages/acesso.html#nova-senha` | Redefinir senha (código por e-mail + nova senha) |
@@ -244,3 +245,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.8 | "Existem dificuldades de locomoção?" e "A pessoa utiliza recursos de acessibilidade?" passam a ser Sim ou Não; na empresa, quem responde "Sim" ao feedback de acessibilidade escreve os principais comentários ou sugestões |
 | 1.9 | Nova página inicial (landing page) com sobre nós, como funciona, públicos, acessibilidade e LGPD, e modo escuro; botões levam às telas do site |
 | 1.9.1 | Modo escuro em todo o site: ligado na página inicial ou no cabeçalho de qualquer tela, fica salvo no navegador e vale para todas as páginas |
+| 1.9.2 | Página inicial mais suave: o topo chega em sequência ao abrir, os tópicos e as listas entram em cascata ao rolar e os cartões sobem de leve no mouse (tudo desligado para quem pede menos movimento) |
