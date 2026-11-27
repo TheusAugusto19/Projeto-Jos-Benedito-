@@ -76,7 +76,7 @@
                         <input type="hidden" id="id" name="id">
                         <div class="campo">
                             <label for="nome">Nome do local</label>
-                            <input type="text" id="nome" name="nome" placeholder="Ex.: Vila Jambolão" required>
+                            <input type="text" id="nome" name="nome" placeholder="Ex.: Vila Jambolão" required maxlength="120">
                         </div>
                         <div class="campos-duplos">
                             <div class="campo">
@@ -93,12 +93,12 @@
                             </div>
                             <div class="campo">
                                 <label for="cidade">Cidade</label>
-                                <input type="text" id="cidade" name="cidade" placeholder="Ex.: Botucatu, SP" required>
+                                <input type="text" id="cidade" name="cidade" placeholder="Ex.: Botucatu, SP" required maxlength="120">
                             </div>
                         </div>
                         <div class="campo">
                             <label for="descricao">Descrição do local</label>
-                            <textarea id="descricao" name="descricao" rows="6" placeholder="Conte como é o ambiente e como é o acesso" required></textarea>
+                            <textarea id="descricao" name="descricao" rows="6" placeholder="Conte como é o ambiente e como é o acesso" required maxlength="2000"></textarea>
                             <p class="dica">Descreva o ambiente e informe as condições de acesso com clareza.</p>
                         </div>
                         <fieldset>
@@ -197,7 +197,7 @@
                         <div class="busca">
                             <span data-icone="busca"></span>
                             <label for="busca-conversa" class="sr-only">Buscar por nome</label>
-                            <input type="search" id="busca-conversa" placeholder="Buscar por nome">
+                            <input type="search" id="busca-conversa" placeholder="Buscar por nome" maxlength="120">
                         </div>
                         <label for="filtro-local" class="sr-only">Filtrar por local</label>
                         <select id="filtro-local">

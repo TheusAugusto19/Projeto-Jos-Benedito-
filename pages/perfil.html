@@ -58,12 +58,13 @@
                         <p class="texto-pequeno" id="info-consentimento">Carregando...</p>
                         <a href="acesso.html#termos" class="link-pequeno">Ler o termo de dados</a>
                         <div class="zona-perigo">
-                            <button type="button" class="btn btn--sair btn--pequeno" id="botao-excluir">Revogar consentimento e excluir conta</button>
-                            <div id="confirmar-exclusao" class="confirmar-exclusao" role="alert" hidden>
+                            <button type="button" class="btn btn--sair btn--pequeno" popovertarget="confirmar-exclusao">Revogar consentimento e excluir conta</button>
+                            <!-- Confirmação aberta e fechada pelo próprio HTML (popover), sem JavaScript -->
+                            <div id="confirmar-exclusao" class="confirmar-exclusao" popover role="alertdialog" aria-label="Confirmar exclusão da conta">
                                 <p class="texto-pequeno">Isso apaga os seus dados e encerra o seu acesso ao SenseWay. Não é possível desfazer.</p>
                                 <div class="grupo-botoes">
                                     <button type="button" class="btn btn--sair btn--pequeno" id="botao-confirmar-exclusao">Sim, excluir minha conta</button>
-                                    <button type="button" class="btn btn--secundario btn--pequeno" id="botao-cancelar-exclusao">Cancelar</button>
+                                    <button type="button" class="btn btn--secundario btn--pequeno" popovertarget="confirmar-exclusao" popovertargetaction="hide">Cancelar</button>
                                 </div>
                             </div>
                         </div>
@@ -99,11 +100,11 @@
                         <div class="campos-duplos">
                             <div class="campo">
                                 <label for="nome">Nome</label>
-                                <input type="text" id="nome" name="nome" placeholder="Digite seu nome" autocomplete="name" required>
+                                <input type="text" id="nome" name="nome" placeholder="Digite seu nome" autocomplete="name" required maxlength="120">
                             </div>
                             <div class="campo">
                                 <label for="email">E-mail</label>
-                                <input type="email" id="email" name="email" placeholder="Digite seu e-mail" autocomplete="email" required>
+                                <input type="email" id="email" name="email" placeholder="Digite seu e-mail" autocomplete="email" required maxlength="254">
                             </div>
                         </div>
                         <div class="campos-duplos">
@@ -146,7 +147,7 @@
                     <form id="form-tutelado" class="formulario" action="#" method="post">
                         <div class="campo">
                             <label for="nome-tutelado">Nome do tutelado</label>
-                            <input type="text" id="nome-tutelado" name="nome" placeholder="Digite o nome" required>
+                            <input type="text" id="nome-tutelado" name="nome" placeholder="Digite o nome" required maxlength="120">
                         </div>
                         <p class="mensagem-form" data-mensagem role="alert"></p>
                         <button type="submit" class="btn btn--primario">Continuar para as preferências <span data-icone="seta-direita"></span></button>

@@ -33,11 +33,11 @@
                     <form id="form-login" class="formulario" action="#" method="post">
                         <div class="campo">
                             <label for="email-login">E-mail</label>
-                            <input type="email" id="email-login" name="email" placeholder="Digite seu e-mail" autocomplete="email" required>
+                            <input type="email" id="email-login" name="email" placeholder="Digite seu e-mail" autocomplete="email" required maxlength="254">
                         </div>
                         <div class="campo">
                             <label for="senha-login">Senha</label>
-                            <input type="password" id="senha-login" name="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
+                            <input type="password" id="senha-login" name="senha" placeholder="Digite sua senha" autocomplete="current-password" required maxlength="128">
                         </div>
                         <a href="#nova-senha" class="link-pequeno">Esqueceu sua senha?</a>
                         <p class="mensagem-form" data-mensagem role="alert"></p>
@@ -68,11 +68,11 @@
                     <form id="form-cadastro" class="formulario" action="#" method="post">
                         <div class="campo">
                             <label for="nome">Nome</label>
-                            <input type="text" id="nome" name="nome" placeholder="Digite seu nome" autocomplete="name" required>
+                            <input type="text" id="nome" name="nome" placeholder="Digite seu nome" autocomplete="name" required maxlength="120">
                         </div>
                         <div class="campo">
                             <label for="email">E-mail</label>
-                            <input type="email" id="email" name="email" placeholder="Digite seu e-mail" autocomplete="email" required>
+                            <input type="email" id="email" name="email" placeholder="Digite seu e-mail" autocomplete="email" required maxlength="254">
                         </div>
                         <div class="campo">
                             <label for="dataNascimento">Data de nascimento</label>
@@ -81,11 +81,11 @@
                         <div class="campos-duplos">
                             <div class="campo">
                                 <label for="senha">Senha</label>
-                                <input type="password" id="senha" name="senha" placeholder="8+ caracteres, com letras e números" autocomplete="new-password" minlength="8" required>
+                                <input type="password" id="senha" name="senha" placeholder="8+ caracteres, com letras e números" autocomplete="new-password" minlength="8" required maxlength="128">
                             </div>
                             <div class="campo">
                                 <label for="confirmarSenha">Confirmar senha</label>
-                                <input type="password" id="confirmarSenha" name="confirmarSenha" placeholder="Repita a senha" autocomplete="new-password" minlength="8" required>
+                                <input type="password" id="confirmarSenha" name="confirmarSenha" placeholder="Repita a senha" autocomplete="new-password" minlength="8" required maxlength="128">
                             </div>
                         </div>
                         <fieldset>
@@ -132,7 +132,7 @@
                         <p class="texto-suave">Informe o e-mail da sua conta. Vamos enviar um código de 6 números para confirmar que é você.</p>
                         <div class="campo">
                             <label for="email-nova">E-mail</label>
-                            <input type="email" id="email-nova" name="email" placeholder="Digite seu e-mail" autocomplete="email" required>
+                            <input type="email" id="email-nova" name="email" placeholder="Digite seu e-mail" autocomplete="email" required maxlength="254">
                         </div>
                         <p class="mensagem-form" data-mensagem role="alert"></p>
                         <button type="submit" class="btn btn--primario btn--bloco"><span data-icone="envelope"></span> Enviar código</button>
@@ -147,11 +147,11 @@
                         </div>
                         <div class="campo">
                             <label for="novaSenha">Nova senha</label>
-                            <input type="password" id="novaSenha" name="novaSenha" placeholder="8+ caracteres, com letras e números" autocomplete="new-password" minlength="8" required>
+                            <input type="password" id="novaSenha" name="novaSenha" placeholder="8+ caracteres, com letras e números" autocomplete="new-password" minlength="8" required maxlength="128">
                         </div>
                         <div class="campo">
                             <label for="confirmarSenha-nova">Confirmar senha</label>
-                            <input type="password" id="confirmarSenha-nova" name="confirmarSenha" placeholder="Confirme sua nova senha" autocomplete="new-password" minlength="8" required>
+                            <input type="password" id="confirmarSenha-nova" name="confirmarSenha" placeholder="Confirme sua nova senha" autocomplete="new-password" minlength="8" required maxlength="128">
                         </div>
                         <p class="mensagem-form" data-mensagem role="alert"></p>
                         <button type="submit" class="btn btn--primario btn--bloco">Salvar nova senha</button>

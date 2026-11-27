@@ -13,8 +13,7 @@
 //   9. Empresa      acesso da empresa, meus locais e cadastro de local
 //  10. Mensagens    conversas com os usuários e respostas da empresa
 //  11. Tema         modo escuro em todo o site, lembrado no navegador
-//  12. Landing      entrada suave dos tópicos da página inicial
-//  13. Início       monta a página e roda a tela certa
+//  12. Início       monta a página e roda a tela certa
 //
 // Segurança: tudo no navegador pode ser visto pelo F12. Senha nunca
 // é guardada nem conferida aqui (quem confere é o back-end) e todo
@@ -381,14 +380,6 @@ function ligarComportamentosGerais() {
     });
   });
 
-  // Limite de tamanho em todos os campos de texto (o back-end limita de novo)
-  document.querySelectorAll('input:not([maxlength]), textarea:not([maxlength])').forEach((campo) => {
-    if (['checkbox', 'radio', 'file', 'date', 'hidden'].includes(campo.type)) return;
-    campo.maxLength = campo.tagName === 'TEXTAREA' ? LIMITES.texto
-      : campo.type === 'password' ? LIMITES.senha
-        : campo.type === 'email' ? LIMITES.email : LIMITES.nome;
-  });
-
   // Botões "Sair": encerram a sessão e apagam os dados da aba
   document.querySelectorAll('[data-sair]').forEach((botao) => {
     botao.addEventListener('click', async () => {
@@ -571,7 +562,6 @@ Object.assign(TELAS, {
     };
 
     aoEnviar(formCodigo, (dados) => enviarCodigo(dados.email));
-    campoCodigo.addEventListener('input', () => { campoCodigo.value = campoCodigo.value.replace(/\D/g, '').slice(0, 6); });
     $('#reenviar-codigo').addEventListener('click', async () => {
       try {
         await enviarCodigo(emailDoCodigo);
@@ -1012,7 +1002,7 @@ function perguntasHtml(perguntas) {
         <div class="${simNao ? 'opcoes-radio' : 'opcoes-checkbox'}">
           ${p.opcoes.map((o) => `<label><input type="${entrada}" name="${id}" value="${esc(o)}"${obrigatoria}> ${esc(o)}</label>`).join('')}
         </div>
-        ${p.seSim ? `<div class="campo campo--branco pergunta-extra" data-se-sim="${id}" hidden><label for="q-${esc(p.seSim.id)}">${esc(p.seSim.texto)}</label><textarea id="q-${esc(p.seSim.id)}" name="${esc(p.seSim.id)}" maxlength="${LIMITES.texto}"></textarea></div>` : ''}
+        ${p.seSim ? `<div class="campo campo--branco pergunta-extra"><label for="q-${esc(p.seSim.id)}">${esc(p.seSim.texto)}</label><textarea id="q-${esc(p.seSim.id)}" name="${esc(p.seSim.id)}" maxlength="${LIMITES.texto}"></textarea></div>` : ''}
         ${p.outra ? `<div class="campo campo--branco pergunta-outra"><label for="q-${id}-outra">Outra:</label><input type="text" id="q-${id}-outra" name="${id}Outra" maxlength="${LIMITES.nome}"></div>` : ''}
       </fieldset>`;
   }).join('');
@@ -1079,13 +1069,7 @@ function questionarioEmPassos(form, perguntas, aoConcluir) {
     if (focar) $('input', caixas[atual])?.focus();
   };
 
-  // Caixa "Caso sim..." aparece só quando a resposta marcada é "Sim"
-  const atualizarCaixasSeSim = () => form.querySelectorAll('[data-se-sim]').forEach((caixa) => {
-    caixa.hidden = !$(`[name="${CSS.escape(caixa.dataset.seSim)}"][value="Sim"]`, form)?.checked;
-  });
-  form.addEventListener('change', atualizarCaixasSeSim);
   form.addEventListener('input', () => mostrarMensagem(form, '')); // aviso some ao responder
-  atualizarCaixasSeSim();
 
   anterior.addEventListener('click', () => { atual -= 1; mostrar(true); });
   aoEnviar(form, async () => {
@@ -1182,10 +1166,7 @@ Object.assign(TELAS, {
       ir(`perfil.html?tutelado=${encodeURIComponent(tutelado.id)}#preferencias`);
     });
 
-    // Revogar consentimento e excluir conta, com confirmação na própria tela
-    const confirmar = $('#confirmar-exclusao');
-    $('#botao-excluir').addEventListener('click', () => { confirmar.hidden = false; });
-    $('#botao-cancelar-exclusao').addEventListener('click', () => { confirmar.hidden = true; });
+    // Revogar consentimento e excluir conta (a confirmação abre e fecha pelo HTML)
     $('#botao-confirmar-exclusao').addEventListener('click', async () => {
       await excluirConta();
       location.href = rota('index.html');
@@ -1593,65 +1574,15 @@ function ligarTema() {
 }
 
 // =============================================================
-// 12. LANDING: entrada suave dos tópicos da página inicial (index.html)
-// =============================================================
-
-// Os tópicos entram conforme a pessoa rola. Sem JavaScript, ou para quem pediu
-// menos movimento no sistema, tudo aparece normalmente (nada fica escondido).
-function animarLanding() {
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  // Cada grupo entra de um jeito; itens do mesmo grupo entram em cascata
-  const GRUPOS = [
-    ['#como-funciona .card', 'subir'],
-    ['.about-text', 'esquerda'],
-    ['.stat-item', 'direita'],
-    ['.section-header', 'subir'],
-    ['.audience-card', 'subir'],
-    ['.feature-list li', 'esquerda'],
-    ['.trust-banner', 'subir'],
-    ['.trust-item', 'crescer'],
-    ['.footer-card', 'subir']
-  ];
-
-  const observador = new IntersectionObserver((entradas) => {
-    entradas.filter((e) => e.isIntersecting).forEach((e) => {
-      e.target.classList.add('visivel');
-      observador.unobserve(e.target);
-      // Depois de entrar, volta ao normal (hover e cliques sem atraso)
-      const terminar = (fim) => {
-        if (fim.target !== e.target) return; // transição de um filho: ignora
-        e.target.removeEventListener('transitionend', terminar);
-        e.target.classList.remove('revelar', 'visivel', `revelar--${e.target.dataset.revelar}`);
-        e.target.style.removeProperty('--atraso');
-      };
-      e.target.addEventListener('transitionend', terminar);
-    });
-  }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
-
-  GRUPOS.forEach(([seletor, jeito]) => {
-    document.querySelectorAll(seletor).forEach((el) => {
-      const irmaos = [...el.parentElement.children].filter((irmao) => irmao.matches(seletor));
-      el.dataset.revelar = jeito;
-      el.style.setProperty('--atraso', `${Math.min(irmaos.indexOf(el), 6) * 90}ms`);
-      el.classList.add('revelar', `revelar--${jeito}`);
-      observador.observe(el);
-    });
-  });
-}
-
-// =============================================================
-// 13. INÍCIO: monta a página e roda a tela certa
+// 12. INÍCIO: monta a página e roda a tela certa
 // =============================================================
 
 // Primeiro de tudo: a página já aparece no tema escolhido
 aplicarTema(lerTema());
 ligarTema();
 
-if (document.body.dataset.pagina === 'landing') {
-  // Página inicial: tem cabeçalho e rodapé próprios, só ganha as animações
-  animarLanding();
-} else if (protegerPagina()) { // página protegida sem login vai direto para a tela de entrar
+// Página inicial (landing): tem cabeçalho e rodapé próprios e anima só com CSS
+if (document.body.dataset.pagina !== 'landing' && protegerPagina()) { // página protegida sem login vai direto para a tela de entrar
   montarLayout();
   aplicarTema(lerTema()); // marca o botão de tema que o cabeçalho acabou de criar
   desenharIcones();

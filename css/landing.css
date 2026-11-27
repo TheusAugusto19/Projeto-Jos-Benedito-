@@ -628,23 +628,55 @@ footer {
   }
 }
 
-/* Resto da página: o js/app.js marca os blocos com .revelar e,
-   quando aparecem na tela, adiciona .visivel (em cascata pelo --atraso) */
-.revelar[data-revelar] { /* mais forte que a transição de hover dos cartões */
-  opacity: 0;
-  transition:
-    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--atraso, 0ms),
-    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) var(--atraso, 0ms);
+/* Resto da página: cada tópico entra conforme aparece na tela ao rolar,
+   só com CSS (animação ligada à rolagem). Navegador sem esse recurso
+   mostra tudo parado, sem esconder nada. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    #como-funciona .card,
+    .about-text,
+    .stat-item,
+    .section-header,
+    .audience-card,
+    .feature-list li,
+    .trust-banner,
+    .trust-item,
+    .footer-card {
+      animation: landing-subir ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 160px; /* entra nos primeiros 160px de rolagem */
+    }
+
+    .about-text,
+    .feature-list li { animation-name: landing-esquerda; }
+    .stat-item { animation-name: landing-direita; }
+    .trust-item { animation-name: landing-crescer; }
+
+    /* Itens lado a lado entram em cascata */
+    .grid-3 > :nth-child(2),
+    .stats-grid > :nth-child(2),
+    .dual-grid > :nth-child(2),
+    .trust-grid > :nth-child(2),
+    .feature-list li:nth-child(2) { animation-range: entry 30px entry 190px; }
+    .grid-3 > :nth-child(3),
+    .stats-grid > :nth-child(3),
+    .trust-grid > :nth-child(3),
+    .feature-list li:nth-child(3) { animation-range: entry 60px entry 220px; }
+    .trust-grid > :nth-child(4),
+    .feature-list li:nth-child(4) { animation-range: entry 90px entry 250px; }
+  }
 }
 
-.revelar--subir { transform: translateY(28px); }
-.revelar--esquerda { transform: translateX(-28px); }
-.revelar--direita { transform: translateX(28px); }
-.revelar--crescer { transform: scale(0.92); }
+@keyframes landing-esquerda {
+  from { opacity: 0; transform: translateX(-28px); }
+}
 
-.revelar.visivel {
-  opacity: 1;
-  transform: none;
+@keyframes landing-direita {
+  from { opacity: 0; transform: translateX(28px); }
+}
+
+@keyframes landing-crescer {
+  from { opacity: 0; transform: scale(0.92); }
 }
 
 /* Cartões sobem de leve ao passar o mouse */

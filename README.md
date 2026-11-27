@@ -106,8 +106,7 @@ Um arquivo só para o site inteiro (todas as páginas carregam só ele), com um 
 | 9. Empresa | Acesso da empresa, meus locais e cadastro de local |
 | 10. Mensagens | Conversas com os usuários e respostas da empresa |
 | 11. Tema | Modo escuro em todo o site, lembrado no navegador |
-| 12. Landing | Entrada suave dos tópicos da página inicial |
-| 13. Início | Aplica o tema, monta a página e roda a tela certa (na página inicial, só as animações) |
+| 12. Início | Aplica o tema, monta a página e roda a tela certa (na página inicial, só o tema) |
 
 O código de cada tela entra em `TELAS` pela seção da sua função (`Object.assign(TELAS, { ... })`), e o HTML diz qual tela é em `<body data-pagina="...">`.
 
@@ -143,7 +142,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 - **Acessibilidade e LGPD:** baixa carga sensorial, Libras, interação simplificada e privacidade.
 - **Menu do topo** com atalhos para cada seção, botão "Acessar plataforma" e botão de **modo escuro** (vale para o site inteiro).
 - **Movimento:** o topo chega em sequência ao abrir, os tópicos entram em cascata ao rolar e os cartões sobem de leve no mouse; tudo fica parado para quem pede menos movimento no sistema.
-- Arquivos: `index.html` e `css/landing.css`; o comportamento fica no mesmo `js/app.js` do resto do site (seções 11 e 12).
+- Arquivos: `index.html` e `css/landing.css`. As animações são só CSS (ligadas à rolagem); o `js/app.js` cuida apenas do modo escuro.
 
 ### Usuário
 
@@ -266,3 +265,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.9.2 | Página inicial mais suave: o topo chega em sequência ao abrir, os tópicos e as listas entram em cascata ao rolar e os cartões sobem de leve no mouse (tudo desligado para quem pede menos movimento) |
 | 1.9.3 | Sugestões de locais pelo questionário: cruza a anamnese do usuário ou do tutelado com os recursos dos locais e ordena pela compatibilidade; recursos do local seguem o questionário da empresa e já vêm marcados com as respostas dela |
 | 1.9.4 | JavaScript num arquivo só: o modo escuro e as animações da página inicial entram no `app.js` (16 → 14 arquivos) |
+| 1.9.5 | Menos JavaScript: animações da página inicial só com CSS, caixa "Caso sim" aberta pelo CSS, confirmação de exclusão de conta com popover do HTML e limites de tamanho dos campos direto no HTML |

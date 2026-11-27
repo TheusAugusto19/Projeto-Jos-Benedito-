@@ -32,7 +32,7 @@
             <div class="busca" role="search">
                 <span data-icone="busca"></span>
                 <label for="busca-locais" class="sr-only">Pesquisar locais</label>
-                <input type="search" id="busca-locais" placeholder="Pesquisar locais acessíveis...">
+                <input type="search" id="busca-locais" placeholder="Pesquisar locais acessíveis..." maxlength="120">
             </div>
 
             <!-- Os cards são montados pelo js/app.js -->
@@ -61,7 +61,7 @@
                     <form id="form-mensagem" class="formulario" action="#" method="post">
                         <div class="campo">
                             <label for="mensagem" class="sr-only">Sua mensagem</label>
-                            <textarea id="mensagem" name="mensagem" placeholder="Escreva sua dúvida para a empresa" required></textarea>
+                            <textarea id="mensagem" name="mensagem" placeholder="Escreva sua dúvida para a empresa" required maxlength="2000"></textarea>
                         </div>
                         <p class="mensagem-form" data-mensagem role="status"></p>
                         <button type="submit" class="btn btn--primario btn--bloco"><span data-icone="envelope"></span> Enviar mensagem</button>
