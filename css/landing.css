@@ -24,7 +24,7 @@
   --radius-sm: 10px;
 }
 
-/* Modo Escuro (RNF03 - Conforto Visual): ligado por js/tema.js e lembrado em todo o site */
+/* Modo Escuro (RNF03 - Conforto Visual): ligado por js/app.js e lembrado em todo o site */
 :root[data-tema="escuro"] {
   color-scheme: dark;
   --bg-page: #13111C;
@@ -628,7 +628,7 @@ footer {
   }
 }
 
-/* Resto da página: o js/landing.js marca os blocos com .revelar e,
+/* Resto da página: o js/app.js marca os blocos com .revelar e,
    quando aparecem na tela, adiciona .visivel (em cascata pelo --atraso) */
 .revelar[data-revelar] { /* mais forte que a transição de hover dos cartões */
   opacity: 0;

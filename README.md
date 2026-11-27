@@ -17,7 +17,7 @@ Esta documentação está dividida em três partes:
 
 ## 1. O que tem
 
-### Arquivos (16)
+### Arquivos (14)
 
 ```
 SenseWay/
@@ -33,9 +33,7 @@ SenseWay/
 │   └── meus-locais.html       Meus locais | #cadastro (?id=1#cadastro edita) | #mensagens
 ├── css/style.css              Aparência do site (menos a página inicial)
 ├── css/landing.css            Aparência da página inicial
-├── js/app.js                  Comportamento do site (menos a página inicial)
-├── js/tema.js                 Modo escuro de todo o site (lembrado no navegador)
-├── js/landing.js              Entrada suave dos tópicos da página inicial
+├── js/app.js                  Todo o comportamento do site, inclusive modo escuro e página inicial
 ├── data/banco.json            Banco de dados simulado
 ├── img/logoSenseWay.jpeg      Logo
 └── fonts/inter.woff2          Fonte Inter (hospedada no próprio site)
@@ -93,7 +91,7 @@ flowchart LR
 
 ### `js/app.js` organizado por função
 
-Um arquivo só, com um índice no topo. Cada seção junta os dados e a tela daquela função:
+Um arquivo só para o site inteiro (todas as páginas carregam só ele), com um índice no topo. Cada seção junta os dados e a tela daquela função:
 
 | Seção | O que tem |
 |---|---|
@@ -107,7 +105,9 @@ Um arquivo só, com um índice no topo. Cada seção junta os dados e a tela daq
 | 8. Perfil | Dados pessoais, tutelados, preferências e exclusão da conta |
 | 9. Empresa | Acesso da empresa, meus locais e cadastro de local |
 | 10. Mensagens | Conversas com os usuários e respostas da empresa |
-| 11. Início | Monta a página e roda a tela certa |
+| 11. Tema | Modo escuro em todo o site, lembrado no navegador |
+| 12. Landing | Entrada suave dos tópicos da página inicial |
+| 13. Início | Aplica o tema, monta a página e roda a tela certa (na página inicial, só as animações) |
 
 O código de cada tela entra em `TELAS` pela seção da sua função (`Object.assign(TELAS, { ... })`), e o HTML diz qual tela é em `<body data-pagina="...">`.
 
@@ -143,7 +143,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 - **Acessibilidade e LGPD:** baixa carga sensorial, Libras, interação simplificada e privacidade.
 - **Menu do topo** com atalhos para cada seção, botão "Acessar plataforma" e botão de **modo escuro** (vale para o site inteiro).
 - **Movimento:** o topo chega em sequência ao abrir, os tópicos entram em cascata ao rolar e os cartões sobem de leve no mouse; tudo fica parado para quem pede menos movimento no sistema.
-- Arquivos próprios: `index.html`, `css/landing.css` e `js/landing.js`. O resto do site usa `css/style.css` e `js/app.js`.
+- Arquivos: `index.html` e `css/landing.css`; o comportamento fica no mesmo `js/app.js` do resto do site (seções 11 e 12).
 
 ### Usuário
 
@@ -265,3 +265,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.9.1 | Modo escuro em todo o site: ligado na página inicial ou no cabeçalho de qualquer tela, fica salvo no navegador e vale para todas as páginas |
 | 1.9.2 | Página inicial mais suave: o topo chega em sequência ao abrir, os tópicos e as listas entram em cascata ao rolar e os cartões sobem de leve no mouse (tudo desligado para quem pede menos movimento) |
 | 1.9.3 | Sugestões de locais pelo questionário: cruza a anamnese do usuário ou do tutelado com os recursos dos locais e ordena pela compatibilidade; recursos do local seguem o questionário da empresa e já vêm marcados com as respostas dela |
+| 1.9.4 | JavaScript num arquivo só: o modo escuro e as animações da página inicial entram no `app.js` (16 → 14 arquivos) |

@@ -12,7 +12,9 @@
 //   8. Perfil       dados pessoais, tutelados, preferências e exclusão da conta
 //   9. Empresa      acesso da empresa, meus locais e cadastro de local
 //  10. Mensagens    conversas com os usuários e respostas da empresa
-//  11. Início       monta a página e roda a tela certa
+//  11. Tema         modo escuro em todo o site, lembrado no navegador
+//  12. Landing      entrada suave dos tópicos da página inicial
+//  13. Início       monta a página e roda a tela certa
 //
 // Segurança: tudo no navegador pode ser visto pelo F12. Senha nunca
 // é guardada nem conferida aqui (quem confere é o back-end) e todo
@@ -301,7 +303,7 @@ function montarLayout() {
     </div>
   </div>`;
 
-  const botaoTema = '<button type="button" class="btn-tema" data-alternar-tema>Modo escuro</button>'; // js/tema.js cuida do clique
+  const botaoTema = '<button type="button" class="btn-tema" data-alternar-tema>Modo escuro</button>'; // ligarTema() cuida do clique
 
   const navs = {
     usuario: `<div class="cabecalho-direita"><nav class="nav" aria-label="Navegação principal"><ul>
@@ -1551,12 +1553,107 @@ Object.assign(TELAS, {
 });
 
 // =============================================================
-// 11. INÍCIO: monta a página e roda a tela certa
+// 11. TEMA: modo escuro em todo o site, lembrado no navegador
 // =============================================================
 
-// Página protegida sem login: vai direto para a tela de entrar e não monta nada
-if (protegerPagina()) {
+// A escolha fica no localStorage deste navegador e vale para todas as páginas
+const CHAVE_TEMA = 'senseway-tema';
+
+function lerTema() {
+  try {
+    return localStorage.getItem(CHAVE_TEMA) === 'escuro' ? 'escuro' : 'claro';
+  } catch {
+    return 'claro'; // navegador bloqueou o armazenamento
+  }
+}
+
+// Aplica o tema e mostra nos botões para onde cada um leva
+function aplicarTema(tema) {
+  document.documentElement.dataset.tema = tema;
+  document.querySelectorAll('[data-alternar-tema]').forEach((botao) => {
+    botao.textContent = tema === 'escuro' ? 'Modo claro' : 'Modo escuro';
+    botao.setAttribute('aria-pressed', String(tema === 'escuro'));
+  });
+}
+
+// Um único ouvinte para os botões da página inicial e do cabeçalho do site
+function ligarTema() {
+  document.addEventListener('click', (evento) => {
+    if (!evento.target.closest('[data-alternar-tema]')) return;
+    const tema = document.documentElement.dataset.tema === 'escuro' ? 'claro' : 'escuro';
+    aplicarTema(tema);
+    try {
+      localStorage.setItem(CHAVE_TEMA, tema);
+    } catch {
+      // sem armazenamento: o tema vale só nesta página
+    }
+  });
+  // Mudou em outra aba: esta acompanha
+  addEventListener('storage', (evento) => { if (evento.key === CHAVE_TEMA) aplicarTema(lerTema()); });
+}
+
+// =============================================================
+// 12. LANDING: entrada suave dos tópicos da página inicial (index.html)
+// =============================================================
+
+// Os tópicos entram conforme a pessoa rola. Sem JavaScript, ou para quem pediu
+// menos movimento no sistema, tudo aparece normalmente (nada fica escondido).
+function animarLanding() {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // Cada grupo entra de um jeito; itens do mesmo grupo entram em cascata
+  const GRUPOS = [
+    ['#como-funciona .card', 'subir'],
+    ['.about-text', 'esquerda'],
+    ['.stat-item', 'direita'],
+    ['.section-header', 'subir'],
+    ['.audience-card', 'subir'],
+    ['.feature-list li', 'esquerda'],
+    ['.trust-banner', 'subir'],
+    ['.trust-item', 'crescer'],
+    ['.footer-card', 'subir']
+  ];
+
+  const observador = new IntersectionObserver((entradas) => {
+    entradas.filter((e) => e.isIntersecting).forEach((e) => {
+      e.target.classList.add('visivel');
+      observador.unobserve(e.target);
+      // Depois de entrar, volta ao normal (hover e cliques sem atraso)
+      const terminar = (fim) => {
+        if (fim.target !== e.target) return; // transição de um filho: ignora
+        e.target.removeEventListener('transitionend', terminar);
+        e.target.classList.remove('revelar', 'visivel', `revelar--${e.target.dataset.revelar}`);
+        e.target.style.removeProperty('--atraso');
+      };
+      e.target.addEventListener('transitionend', terminar);
+    });
+  }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+
+  GRUPOS.forEach(([seletor, jeito]) => {
+    document.querySelectorAll(seletor).forEach((el) => {
+      const irmaos = [...el.parentElement.children].filter((irmao) => irmao.matches(seletor));
+      el.dataset.revelar = jeito;
+      el.style.setProperty('--atraso', `${Math.min(irmaos.indexOf(el), 6) * 90}ms`);
+      el.classList.add('revelar', `revelar--${jeito}`);
+      observador.observe(el);
+    });
+  });
+}
+
+// =============================================================
+// 13. INÍCIO: monta a página e roda a tela certa
+// =============================================================
+
+// Primeiro de tudo: a página já aparece no tema escolhido
+aplicarTema(lerTema());
+ligarTema();
+
+if (document.body.dataset.pagina === 'landing') {
+  // Página inicial: tem cabeçalho e rodapé próprios, só ganha as animações
+  animarLanding();
+} else if (protegerPagina()) { // página protegida sem login vai direto para a tela de entrar
   montarLayout();
+  aplicarTema(lerTema()); // marca o botão de tema que o cabeçalho acabou de criar
   desenharIcones();
   ligarComportamentosGerais();
 
