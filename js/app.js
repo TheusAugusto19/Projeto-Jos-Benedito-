@@ -301,12 +301,14 @@ function montarLayout() {
     </div>
   </div>`;
 
+  const botaoTema = '<button type="button" class="btn-tema" data-alternar-tema>Modo escuro</button>'; // js/tema.js cuida do clique
+
   const navs = {
     usuario: `<div class="cabecalho-direita"><nav class="nav" aria-label="Navegação principal"><ul>
       ${link('pages/locais.html', 'Explorar locais', 'locais')}
       ${link('pages/locais.html#favoritos', 'Favoritos', 'favoritos')}
       ${link('pages/perfil.html', 'Meu perfil', 'perfil')}
-    </ul></nav>${ajuda([
+    </ul></nav>${botaoTema}${ajuda([
       ['Explorar locais', 'Busque lugares acessíveis e veja os recursos de cada um.'],
       ['Favoritos', 'Os locais que você salvou tocando no coração.'],
       ['Meu perfil', 'Seus dados, tutelados, avaliações, preferências e privacidade.']
@@ -320,6 +322,7 @@ function montarLayout() {
     <div class="cabecalho-direita">
       <div class="chip-empresa"><span class="avatar-iniciais" data-empresa-iniciais>--</span><span data-empresa-nome>Carregando...</span></div>
       <button type="button" class="btn btn--sair btn--pequeno" data-sair>Sair</button>
+      ${botaoTema}
       ${ajuda([
         ['Meus locais', 'Veja e edite os espaços que você já publicou.'],
         ['Cadastrar local', 'Publique um novo espaço com descrição, foto e recursos de acessibilidade.'],
@@ -330,7 +333,8 @@ function montarLayout() {
     </div>`,
     'empresa-acesso': `<nav class="nav nav--empresa" aria-label="Navegação da empresa"><ul>
       <li><a href="${rota('empresa/acesso.html')}" aria-current="page"><span>Área da empresa</span></a></li>
-    </ul></nav><span></span>`
+    </ul></nav><div class="cabecalho-direita">${botaoTema}</div>`,
+    publico: `<div class="cabecalho-direita">${botaoTema}</div>`
   };
 
   const dicaMarca = 'Voltar para a página inicial'; // a página inicial (index.html) tem cabeçalho próprio

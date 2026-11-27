@@ -34,7 +34,7 @@ SenseWay/
 ├── css/style.css              Aparência do site (menos a página inicial)
 ├── css/landing.css            Aparência da página inicial
 ├── js/app.js                  Comportamento do site (menos a página inicial)
-├── js/landing.js              Modo escuro da página inicial
+├── js/tema.js                 Modo escuro de todo o site (lembrado no navegador)
 ├── data/banco.json            Banco de dados simulado
 ├── img/logoSenseWay.jpeg      Logo
 └── fonts/inter.woff2          Fonte Inter (hospedada no próprio site)
@@ -167,6 +167,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 - Mensagens de erro e de sucesso dentro do próprio formulário.
 - "Voltar" que retorna à página anterior do site.
 - Layout adaptado para celular.
+- **Modo escuro:** botão no cabeçalho de todas as páginas, inclusive na página inicial. A escolha fica salva no navegador e vale para o site inteiro, até em outras abas.
 
 ### Termo de dados (LGPD)
 
@@ -242,3 +243,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.7 | Questionários do formulário de levantamento de requisitos: o do usuário (e tutelados) substitui o antigo, e a empresa ganha o seu, logo após o cadastro e no menu; uma pergunta por vez, com barra de progresso e botão "Próximo" |
 | 1.8 | "Existem dificuldades de locomoção?" e "A pessoa utiliza recursos de acessibilidade?" passam a ser Sim ou Não; na empresa, quem responde "Sim" ao feedback de acessibilidade escreve os principais comentários ou sugestões |
 | 1.9 | Nova página inicial (landing page) com sobre nós, como funciona, públicos, acessibilidade e LGPD, e modo escuro; botões levam às telas do site |
+| 1.9.1 | Modo escuro em todo o site: ligado na página inicial ou no cabeçalho de qualquer tela, fica salvo no navegador e vale para todas as páginas |

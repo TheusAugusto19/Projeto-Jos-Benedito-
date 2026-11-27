@@ -24,8 +24,9 @@
   --radius-sm: 10px;
 }
 
-/* Modo Escuro (RNF03 - Conforto Visual) */
-body.dark-mode {
+/* Modo Escuro (RNF03 - Conforto Visual): ligado por js/tema.js e lembrado em todo o site */
+:root[data-tema="escuro"] {
+  color-scheme: dark;
   --bg-page: #13111C;
   --bg-surface: #1C1929;
   --bg-lavender: #252136;

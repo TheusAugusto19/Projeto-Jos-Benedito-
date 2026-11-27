@@ -36,12 +36,44 @@
   --cor-sucesso-fundo: #e7f4ec;
   --cor-perigo: #a32a2a;
   --cor-perigo-fundo: #fbeaea;
+  --cor-sucesso-borda: #cfe7d8;
+  --cor-superficie-suave: #faf9fd;
+  --cor-estrela-vazia: #d8d2e8;
+  --cor-avatar: #c4c4c4;
+  --cor-link: #1f6fd1;
   --raio: 16px;
   --raio-medio: 12px;
   --raio-pequeno: 8px;
   --sombra: 0 2px 10px rgba(27, 31, 59, 0.06);
   --fonte: 'Inter', Arial, Helvetica, sans-serif;
   --curva-suave: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Modo escuro: ligado pelo botão do cabeçalho (js/tema.js) e lembrado em todo o site */
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+  --cor-fundo: #13111c;
+  --cor-superficie: #1c1929;
+  --cor-borda: #2f2a45;
+  --cor-texto: #f2f0fa;
+  --cor-texto-suave: #b5b0c9;
+  --cor-primaria: #7c63c9;
+  --cor-primaria-escura: #8b72d6;
+  --cor-marca: #a996ec;
+  --cor-marca-escura: #c9bcf5;
+  --cor-lilas: #252136;
+  --cor-lilas-forte: #2f2945;
+  --cor-campo: #211d30;
+  --cor-sucesso: #6fcf97;
+  --cor-sucesso-fundo: #15291e;
+  --cor-perigo: #f08a8a;
+  --cor-perigo-fundo: #2e1618;
+  --cor-sucesso-borda: #24543a;
+  --cor-superficie-suave: #221e31;
+  --cor-estrela-vazia: #4a4363;
+  --cor-avatar: #3a3550;
+  --cor-link: #8ab8ff;
+  --sombra: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
 
 /* ---------- 2. Reset e base ---------- */
@@ -771,7 +803,7 @@ input[type='checkbox'] {
 .estrelas-opcoes label {
   font-size: 26px;
   line-height: 1;
-  color: #d8d2e8;
+  color: var(--cor-estrela-vazia);
   cursor: pointer;
 }
 
@@ -838,7 +870,7 @@ input[type='checkbox'] {
 
 .alerta--sucesso {
   background-color: var(--cor-sucesso-fundo);
-  border: 1px solid #cfe7d8;
+  border: 1px solid var(--cor-sucesso-borda);
   color: var(--cor-sucesso);
 }
 
@@ -883,7 +915,7 @@ input[type='checkbox'] {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background-color: #c4c4c4;
+  background-color: var(--cor-avatar);
   color: #ffffff;
   display: grid;
   place-items: center;
@@ -1142,7 +1174,7 @@ input[type='checkbox'] {
   display: block;
   font-weight: 600;
   margin-bottom: 16px;
-  color: #1f6fd1;
+  color: var(--cor-link);
 }
 
 .perfil-acoes .btn--grande {
@@ -1564,7 +1596,7 @@ input[type='checkbox'] {
 }
 
 .conversa-item:hover {
-  background-color: #faf9fd;
+  background-color: var(--cor-superficie-suave);
 }
 
 .conversa-item[aria-current='true'] {
@@ -1636,7 +1668,7 @@ input[type='checkbox'] {
   align-items: center;
   gap: 12px;
   padding: 12px 20px;
-  background-color: #faf9fd;
+  background-color: var(--cor-superficie-suave);
   border-bottom: 1px solid var(--cor-borda);
   font-size: 13px;
 }
@@ -1877,6 +1909,29 @@ input[type='checkbox'] {
   display: flex;
   align-items: center;
   gap: 20px;
+}
+
+/* Imagem padrão (sem foto) fica escura no modo escuro */
+:root[data-tema="escuro"] img[src^="data:image/svg+xml"] {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9);
+}
+
+/* Botão "Modo escuro / Modo claro" do cabeçalho */
+.btn-tema {
+  padding: 7px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-pequeno);
+  background-color: var(--cor-lilas);
+  color: var(--cor-texto);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.2s var(--curva-suave), background-color 0.2s var(--curva-suave);
+}
+
+.btn-tema:hover {
+  border-color: var(--cor-marca);
 }
 
 /* Saltinho nos itens do menu */
