@@ -317,7 +317,11 @@ ul {
     background-color: var(--cor-lilas);
   }
 
-  .menu-site .btn-tema,
+  .menu-site .btn-tema {
+    width: 100%;
+    height: 40px;
+  }
+
   .menu-site .btn--sair {
     width: 100%;
     padding: 10px 12px;
@@ -2154,7 +2158,12 @@ input[type='checkbox'] {
 
 /* Botão "Modo escuro / Modo claro" do cabeçalho */
 .btn-tema {
-  padding: 7px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-pequeno);
   background-color: var(--cor-lilas);

@@ -186,7 +186,12 @@ nav.nav-links a:hover {
 }
 
 .btn-theme {
-  padding: 10px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   background-color: var(--bg-lavender);
   color: var(--text-dark);
   border: 1px solid var(--border-light);
@@ -195,6 +200,12 @@ nav.nav-links a:hover {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* Sol ou lua dentro do botão de tema */
+.btn-theme .icone {
+  width: 20px;
+  height: 20px;
 }
 
 /* Hero Section */
@@ -590,8 +601,12 @@ footer {
     gap: 8px;
   }
 
-  .nav-actions .btn,
   .btn-theme {
+    width: 36px;
+    height: 36px;
+  }
+
+  .nav-actions .btn {
     padding: 8px 10px;
     font-size: 0.8rem;
     line-height: 1.2;

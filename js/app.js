@@ -218,6 +218,8 @@ const ICONES = {
   lampada: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
   usuario: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   traco: '<line x1="6" y1="12" x2="18" y2="12"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.9" y1="4.9" x2="6.3" y2="6.3"/><line x1="17.7" y1="17.7" x2="19.1" y2="19.1"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.9" y1="19.1" x2="6.3" y2="17.7"/><line x1="17.7" y1="6.3" x2="19.1" y2="4.9"/>',
+  lua: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   menu: '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>'
 };
 
@@ -315,7 +317,7 @@ function montarLayout() {
     </div>
   </div>`;
 
-  const botaoTema = '<button type="button" class="btn-tema" data-alternar-tema>Modo escuro</button>'; // ligarTema() cuida do clique
+  const botaoTema = '<button type="button" class="btn-tema" data-alternar-tema aria-label="Ativar modo escuro"></button>'; // ligarTema() cuida do clique
 
   const botaoSair = '<button type="button" class="btn btn--sair btn--pequeno" data-sair>Sair</button>';
   // No computador o menu fica aberto no cabeçalho; no celular vira um painel que o
@@ -1676,11 +1678,15 @@ function lerTema() {
   }
 }
 
-// Aplica o tema e mostra nos botões para onde cada um leva
+// Aplica o tema e mostra nos botões para onde cada um leva: lua = ir para o
+// escuro, sol = voltar para o claro
 function aplicarTema(tema) {
   document.documentElement.dataset.tema = tema;
+  const rotulo = tema === 'escuro' ? 'Ativar modo claro' : 'Ativar modo escuro';
   document.querySelectorAll('[data-alternar-tema]').forEach((botao) => {
-    botao.textContent = tema === 'escuro' ? 'Modo claro' : 'Modo escuro';
+    botao.innerHTML = icone(tema === 'escuro' ? 'sol' : 'lua');
+    botao.setAttribute('aria-label', rotulo);
+    botao.title = rotulo;
   });
 }
 

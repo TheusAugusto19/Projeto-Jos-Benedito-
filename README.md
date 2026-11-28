@@ -189,7 +189,7 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 - Mensagens de erro e de sucesso dentro do próprio formulário.
 - "Voltar" que retorna à página anterior do site.
 - Layout adaptado para celular.
-- **Modo escuro:** botão no cabeçalho de todas as páginas, inclusive na página inicial. A escolha fica salva no navegador e vale para o site inteiro, até em outras abas.
+- **Modo escuro:** botão com ícone de lua (ativa o escuro) ou de sol (volta ao claro) no cabeçalho de todas as páginas, inclusive na página inicial. A escolha fica salva no navegador e vale para o site inteiro, até em outras abas.
 
 ### Termo de dados (LGPD)
 
@@ -272,3 +272,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.9.5 | Menos JavaScript: animações da página inicial só com CSS, caixa "Caso sim" aberta pelo CSS, confirmação de exclusão de conta com popover do HTML e limites de tamanho dos campos direto no HTML |
 | 1.9.6 | Revisão de uso: mensagens do usuário chegam à empresa e a resposta aparece na página do local; empresa vê só as conversas dos próprios locais; foto do perfil passa a ser salva; prévia de foto do local não quebra mais; data de nascimento no futuro é recusada; empresa que troca a senha volta para o login da empresa; perfil mostra se o questionário foi respondido |
 | 1.9.7 | Navegação: menu do usuário com Avaliações, Mensagens e Sair; tela "Minhas mensagens"; rodapé só com termo e "Sou empresa"; "Voltar" de Meus locais leva à página inicial; menu de celular com botão "Menu" |
+| 1.9.8 | Botão de tema com ícone de sol e lua no site inteiro, no lugar do texto "Modo claro / Modo escuro" |
