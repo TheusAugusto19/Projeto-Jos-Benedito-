@@ -53,6 +53,7 @@ Cada página agrupa telas que andam juntas. Cada tela é um `<div data-modo="...
 | `pages/locais.html` | Sugestões de locais, ordenadas pelo questionário da pessoa |
 | `pages/locais.html?id=2#local` | Detalhe do local 2 |
 | `pages/locais.html#favoritos` | Locais salvos |
+| `pages/locais.html#mensagens` | Minhas mensagens: todas as conversas do usuário com as empresas |
 | `pages/avaliacoes.html` | Avaliações enviadas |
 | `pages/avaliacoes.html#nova` | Deixe seu comentário |
 | `pages/perfil.html` | Meu perfil |
@@ -180,6 +181,9 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
 ### Interface (todas as telas)
 
 - Cabeçalho e rodapé montados uma vez pelo `app.js`, com o item do menu da tela atual destacado.
+- **Menu do usuário:** Explorar locais, Favoritos, Avaliações, Mensagens, Meu perfil, modo escuro e Sair. **Menu da empresa:** Meus locais, Cadastrar local, Questionário, Mensagens, modo escuro e Sair.
+- **No celular e no tablet** (até 960 px), o menu vira o botão **"Menu"**, que abre um painel (popover do HTML) e fecha ao escolher uma tela, ao clicar fora ou com Esc.
+- **Rodapé:** Termo de dados (LGPD) e "Sou empresa", que leva à área da empresa.
 - Botão **"?"** que explica cada item do menu, e dica "Voltar para a página inicial" no logo.
 - Botões com clique suave, menu com "saltinho" e blocos que entram deslizando ao abrir cada tela (desligado para quem pede menos movimento no sistema).
 - Mensagens de erro e de sucesso dentro do próprio formulário.
@@ -267,3 +271,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.9.4 | JavaScript num arquivo só: o modo escuro e as animações da página inicial entram no `app.js` (16 → 14 arquivos) |
 | 1.9.5 | Menos JavaScript: animações da página inicial só com CSS, caixa "Caso sim" aberta pelo CSS, confirmação de exclusão de conta com popover do HTML e limites de tamanho dos campos direto no HTML |
 | 1.9.6 | Revisão de uso: mensagens do usuário chegam à empresa e a resposta aparece na página do local; empresa vê só as conversas dos próprios locais; foto do perfil passa a ser salva; prévia de foto do local não quebra mais; data de nascimento no futuro é recusada; empresa que troca a senha volta para o login da empresa; perfil mostra se o questionário foi respondido |
+| 1.9.7 | Navegação: menu do usuário com Avaliações, Mensagens e Sair; tela "Minhas mensagens"; rodapé só com termo e "Sou empresa"; "Voltar" de Meus locais leva à página inicial; menu de celular com botão "Menu" |

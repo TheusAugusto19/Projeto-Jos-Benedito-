@@ -217,7 +217,8 @@ const ICONES = {
   editar: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
   lampada: '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
   usuario: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-  traco: '<line x1="6" y1="12" x2="18" y2="12"/>'
+  traco: '<line x1="6" y1="12" x2="18" y2="12"/>',
+  menu: '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>'
 };
 
 const icone = (nome) =>
@@ -290,7 +291,10 @@ function alternarModos(aoMudar) {
         else a.removeAttribute('aria-current');
       });
     }
-    if (!inicial) scrollTo(0, 0);
+    if (!inicial) {
+      scrollTo(0, 0);
+      document.getElementById('menu-site')?.hidePopover?.(); // fecha o menu do celular
+    }
     aoMudar?.(ativo.dataset.modo);
   };
   addEventListener('hashchange', () => mostrar(false));
@@ -313,34 +317,41 @@ function montarLayout() {
 
   const botaoTema = '<button type="button" class="btn-tema" data-alternar-tema>Modo escuro</button>'; // ligarTema() cuida do clique
 
+  const botaoSair = '<button type="button" class="btn btn--sair btn--pequeno" data-sair>Sair</button>';
+  // No computador o menu fica aberto no cabeçalho; no celular vira um painel que o
+  // botão "Menu" abre e fecha (popover do próprio HTML, sem JavaScript)
+  const menu = (conteudo) => `<div id="menu-site" class="menu-site" popover>${conteudo}</div>`;
+  const botaoMenu = `<button type="button" class="menu-botao" popovertarget="menu-site" aria-label="Abrir menu">${icone('menu')} Menu</button>`;
+
   const navs = {
-    usuario: `<div class="cabecalho-direita"><nav class="nav" aria-label="Navegação principal"><ul>
+    usuario: `${menu(`<nav class="nav" aria-label="Navegação principal"><ul>
       ${link('pages/locais.html', 'Explorar locais', 'locais')}
       ${link('pages/locais.html#favoritos', 'Favoritos', 'favoritos')}
+      ${link('pages/avaliacoes.html', 'Avaliações', 'avaliacoes')}
+      ${link('pages/locais.html#mensagens', 'Mensagens', 'mensagens')}
       ${link('pages/perfil.html', 'Meu perfil', 'perfil')}
-    </ul></nav>${botaoTema}${ajuda([
-      ['Explorar locais', 'Busque lugares acessíveis e veja os recursos de cada um.'],
+    </ul></nav>${botaoTema}${botaoSair}`)}${ajuda([
+      ['Explorar locais', 'Locais ordenados pelo que combina com o seu questionário.'],
       ['Favoritos', 'Os locais que você salvou tocando no coração.'],
-      ['Meu perfil', 'Seus dados, tutelados, avaliações, preferências e privacidade.']
-    ])}</div>`,
-    empresa: `<nav class="nav nav--empresa" aria-label="Navegação da empresa"><ul>
+      ['Avaliações', 'As avaliações que você enviou e o formulário para avaliar um local.'],
+      ['Mensagens', 'Suas conversas com as empresas e as respostas delas.'],
+      ['Meu perfil', 'Seus dados, tutelados, questionário e privacidade.'],
+      ['Sair', 'Encerra a sessão e apaga os dados guardados nesta aba.']
+    ])}${botaoMenu}`,
+    empresa: `${menu(`<nav class="nav nav--empresa" aria-label="Navegação da empresa"><ul>
       ${link('empresa/meus-locais.html', 'Meus locais', 'meus-locais')}
       ${link('empresa/meus-locais.html#cadastro', 'Cadastrar local', 'cadastrar-local')}
       ${link('empresa/meus-locais.html#questionario', 'Questionário', 'questionario')}
       ${link('empresa/meus-locais.html#mensagens', 'Mensagens', 'mensagens')}
     </ul></nav>
-    <div class="cabecalho-direita">
       <div class="chip-empresa"><span class="avatar-iniciais" data-empresa-iniciais>--</span><span data-empresa-nome>Carregando...</span></div>
-      <button type="button" class="btn btn--sair btn--pequeno" data-sair>Sair</button>
-      ${botaoTema}
-      ${ajuda([
+      ${botaoTema}${botaoSair}`)}${ajuda([
         ['Meus locais', 'Veja e edite os espaços que você já publicou.'],
         ['Cadastrar local', 'Publique um novo espaço com descrição, foto e recursos de acessibilidade.'],
         ['Questionário', 'Conte como o seu estabelecimento recebe pessoas com deficiência e neurodivergentes.'],
         ['Mensagens', 'Leia e responda às dúvidas dos usuários sobre seus locais.'],
         ['Sair', 'Encerra a sessão e apaga os dados guardados nesta aba.']
-      ])}
-    </div>`,
+      ])}${botaoMenu}`,
     'empresa-acesso': `<nav class="nav nav--empresa" aria-label="Navegação da empresa"><ul>
       <li><a href="${rota('empresa/acesso.html')}" aria-current="page"><span>Área da empresa</span></a></li>
     </ul></nav><div class="cabecalho-direita">${botaoTema}</div>`,
@@ -363,9 +374,7 @@ function montarLayout() {
       </div>
       <nav class="rodape-links" aria-label="Links do rodapé">
         <a href="${rota('pages/acesso.html#termos')}">Termo de dados (LGPD)</a>
-        <a href="${rota('empresa/acesso.html#cadastro')}">Cadastrar empresa</a>
-        <a href="${rota('empresa/meus-locais.html#cadastro')}">Cadastrar local</a>
-        <a href="${rota('empresa/meus-locais.html#mensagens')}" class="btn btn--secundario">Mensagens dos usuários</a>
+        <a href="${rota('empresa/acesso.html')}" class="btn btn--secundario">Sou empresa</a>
       </nav></div></footer>`);
   }
 
@@ -657,6 +666,15 @@ async function enviarMensagem(localId, texto) {
   });
 }
 
+// Todas as conversas do usuário, da mais recente para a mais antiga
+async function listarMinhasConversas() {
+  if (!MOCK) return chamarApi('/usuarios/me/conversas');
+  const [usuario, todas] = await Promise.all([buscarUsuario(), todasConversas()]);
+  return todas
+    .filter((c) => c.usuario.id === usuario.id)
+    .sort((a, b) => b.mensagens.at(-1).dataHora.localeCompare(a.mensagens.at(-1).dataHora));
+}
+
 // Conversa do usuário com a empresa sobre um local (null se ainda não existe)
 async function buscarConversaDoLocal(localId) {
   if (!MOCK) return chamarApi(`/usuarios/me/conversas?local=${encodeURIComponent(localId)}`);
@@ -836,9 +854,30 @@ Object.assign(TELAS, {
       marcarFavorito(Number(botao.dataset.remover), await alternarFavorito(botao.dataset.remover));
       mostrarFavoritos();
     });
+    // Minhas mensagens: cada conversa abre na página do local
+    const mostrarMinhasConversas = async () => {
+      const conversas = await listarMinhasConversas();
+      const nomeDoLocal = (id) => locais.find((l) => l.id === id)?.nome || 'Local';
+      $('#lista-minhas-conversas').innerHTML = conversas.map((c) => {
+        const ultima = c.mensagens.at(-1);
+        const respondida = ultima.autor === 'empresa';
+        return `
+        <a href="locais.html?id=${esc(c.localId)}#local" class="cartao minha-conversa">
+          <span class="minha-conversa-topo">
+            <strong>${esc(nomeDoLocal(c.localId))}</strong>
+            <span class="selo ${respondida ? 'selo--sucesso' : ''}">${respondida ? 'Empresa respondeu' : 'Aguardando resposta'}</span>
+          </span>
+          <span class="conversa-previa">${respondida ? '' : 'Você: '}${esc(ultima.texto)}</span>
+          <span class="texto-pequeno">${esc(formatarDataCurta(ultima.dataHora))} · ${esc(formatarHora(ultima.dataHora))}</span>
+        </a>`;
+      }).join('');
+      $('#mensagens-vazio').hidden = conversas.length > 0;
+    };
+
     alternarModos((modo) => {
       if (modo === 'lista') mostrarLista();
       if (modo === 'favoritos') mostrarFavoritos();
+      if (modo === 'mensagens') mostrarMinhasConversas().catch((erro) => falhou($('#lista-minhas-conversas'), erro));
     });
 
     const detalhe = this.detalheLocal(marcarFavorito);
@@ -857,6 +896,7 @@ Object.assign(TELAS, {
       mostrarExplicacao();
       mostrarLista();
       mostrarFavoritos();
+      if (location.hash === '#mensagens') await mostrarMinhasConversas();
     } catch (erro) {
       falhou(lista, erro);
       falhou(listaFavoritos, erro);

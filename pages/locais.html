@@ -93,6 +93,28 @@
                 <p><a href="#lista" class="btn btn--primario btn--pequeno">Explorar locais</a></p>
             </section>
         </div>
+
+        <div data-modo="mensagens" data-titulo="Minhas mensagens" data-nav="mensagens" hidden>
+            <a href="#lista" class="link-voltar"><span data-icone="seta-esquerda"></span> Voltar</a>
+
+            <div class="topo-pagina">
+                <h1>Minhas mensagens</h1>
+                <p>Todas as suas conversas com as empresas, em um só lugar.</p>
+            </div>
+
+            <!-- Lista montada pelo js/app.js; cada conversa abre na página do local -->
+            <div id="lista-minhas-conversas" class="lista-cartoes" aria-live="polite">
+                <p class="carregando">Carregando mensagens...</p>
+            </div>
+
+            <!-- Mostrado quando não há conversas -->
+            <section id="mensagens-vazio" class="cartao estado-vazio" hidden>
+                <div class="quadrado-icone"><span data-icone="baloes"></span></div>
+                <h2>Nenhuma mensagem ainda</h2>
+                <p class="texto-pequeno">Abra um local e use "Enviar mensagem à empresa" para tirar dúvidas antes de ir.</p>
+                <p><a href="#lista" class="btn btn--primario btn--pequeno">Explorar locais</a></p>
+            </section>
+        </div>
     </main>
 
 </body>

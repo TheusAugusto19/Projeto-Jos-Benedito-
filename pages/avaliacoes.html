@@ -10,10 +10,10 @@
     <script type="module" src="../js/app.js"></script>
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body data-pagina="avaliacoes" data-area="usuario">
+<body data-pagina="avaliacoes" data-area="usuario" data-nav="avaliacoes">
     <main class="container">
         <!-- avaliacoes.html | #nova (?local=1 já escolhe o local) -->
-        <div data-modo="lista" data-titulo="Avaliações enviadas">
+        <div data-modo="lista" data-nav="avaliacoes" data-titulo="Avaliações enviadas">
             <a href="perfil.html" class="link-voltar" data-voltar><span data-icone="seta-esquerda"></span> Voltar</a>
 
             <div class="topo-pagina topo-pagina--acoes">
@@ -36,7 +36,7 @@
             </section>
         </div>
 
-        <div data-modo="nova" data-titulo="Deixe seu comentário" hidden>
+        <div data-modo="nova" data-nav="avaliacoes" data-titulo="Deixe seu comentário" hidden>
             <a href="#lista" class="link-voltar"><span data-icone="seta-esquerda"></span> Voltar</a>
 
             <div class="topo-pagina">

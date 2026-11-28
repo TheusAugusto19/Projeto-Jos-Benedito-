@@ -247,6 +247,110 @@ ul {
   font-weight: 600;
 }
 
+/* Menu do cabeçalho: no computador fica aberto na linha do cabeçalho
+   (o painel "some" e os itens entram direto na linha); no celular vira
+   o painel do botão "Menu" (popover do HTML). */
+.cabecalho .marca {
+  margin-right: auto;
+}
+
+.menu-site[popover] {
+  display: contents;
+}
+
+.menu-botao {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-pequeno);
+  background-color: var(--cor-superficie);
+  color: var(--cor-texto);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .menu-botao {
+    display: inline-flex;
+  }
+
+  .menu-site[popover] {
+    display: none;
+  }
+
+  .menu-site[popover]:popover-open {
+    position: fixed;
+    inset: 76px 16px auto auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: min(300px, calc(100% - 32px));
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio-medio);
+    background-color: var(--cor-superficie);
+    color: var(--cor-texto);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  }
+
+  .menu-site .nav ul {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+
+  .menu-site .nav a:not(.btn),
+  .menu-site .nav--empresa a:not(.btn) {
+    display: block;
+    padding: 10px 12px;
+    border-bottom: none;
+    border-radius: var(--raio-pequeno);
+    font-size: 15px;
+  }
+
+  .menu-site .nav a[aria-current='page'] {
+    background-color: var(--cor-lilas);
+  }
+
+  .menu-site .btn-tema,
+  .menu-site .btn--sair {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .menu-site .chip-empresa {
+    padding: 0 12px;
+  }
+}
+
+/* Lista "Minhas mensagens" */
+.minha-conversa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  color: var(--cor-texto);
+}
+
+.minha-conversa:hover {
+  text-decoration: none;
+  border-color: var(--cor-marca);
+}
+
+.minha-conversa-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 /* Cabeçalho branco da área da empresa */
 .barra-empresa {
   background-color: var(--cor-superficie);
@@ -1914,9 +2018,7 @@ input[type='checkbox'] {
   }
 
   .cabecalho {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    gap: 10px;
   }
 
   .nav ul {
@@ -2187,12 +2289,6 @@ input[type='checkbox'] {
 }
 
 @media (max-width: 640px) {
-  .cabecalho-direita {
-    width: 100%;
-    justify-content: space-between;
-    align-items: flex-start;
-  }
-
   .ajuda-balao {
     right: 16px;
   }
