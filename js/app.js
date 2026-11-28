@@ -144,6 +144,15 @@ function validarSenha(senha) {
   if (senha.length > LIMITES.senha) throw new Error(`A senha pode ter no máximo ${LIMITES.senha} caracteres.`);
 }
 
+// Data de nascimento: não pode ser no futuro nem antes de 1900
+function validarNascimento(data) {
+  if (!data) return;
+  const dia = new Date(`${data}T00:00:00`);
+  if (Number.isNaN(dia.getTime()) || dia > new Date() || dia.getFullYear() < 1900) {
+    throw new Error('Informe uma data de nascimento válida.');
+  }
+}
+
 // Fotos: só JPG, PNG ou WEBP de até 5 MB
 const FOTO = { tipos: ['image/jpeg', 'image/png', 'image/webp'], tamanhoMaximo: 5 * 1024 * 1024 };
 
@@ -405,8 +414,7 @@ function ligarComportamentosGerais() {
 
   // Imagem que não carregou vira a imagem padrão (inclusive as criadas pelo JS)
   const usarPadrao = (img) => {
-    if (img.dataset.semImagem) return;
-    img.dataset.semImagem = 'true';
+    if (img.src === IMAGEM_PADRAO) return; // já é a padrão: evita repetir
     img.src = IMAGEM_PADRAO;
   };
   document.querySelectorAll('img').forEach((img) => { if (img.complete && img.naturalWidth === 0) usarPadrao(img); });
@@ -475,6 +483,7 @@ async function login(email, senha) {
 async function cadastrarUsuario({ confirmarSenha, aceiteTermos, ...dados }) {
   exigir(dados.nome, 'Informe o nome.', LIMITES.nome);
   validarEmail(dados.email);
+  validarNascimento(dados.dataNascimento);
   validarSenha(dados.senha);
   if (dados.senha !== confirmarSenha) throw new Error('As senhas não conferem.');
   const consentimento = await registroDeAceite(aceiteTermos);
@@ -577,7 +586,8 @@ Object.assign(TELAS, {
       setTimeout(() => {
         voltarAoPasso1();
         formCodigo.reset();
-        location.hash = 'entrar';
+        if (parametro('para') === 'empresa') ir('../empresa/acesso.html'); // veio da área da empresa
+        else location.hash = 'entrar';
       }, 1200);
     });
   }
@@ -633,6 +643,25 @@ async function enviarMensagem(localId, texto) {
   exigir(texto, 'Escreva a sua mensagem.');
   const corpo = { localId: Number(localId), texto: texto.trim() };
   if (!MOCK) return chamarApi('/mensagens', { metodo: 'POST', corpo });
+  // Modo de teste: abre (ou continua) a conversa deste usuário com o local
+  const [usuario, todas] = await Promise.all([buscarUsuario(), todasConversas()]);
+  const mensagem = { autor: 'usuario', texto: corpo.texto, dataHora: agoraIso() };
+  alterarMemoria((m) => {
+    m.conversas ??= [];
+    let conversa = m.conversas.find((c) => c.localId === corpo.localId && c.usuario.id === usuario.id);
+    if (!conversa) {
+      conversa = { id: proximoId(todas), localId: corpo.localId, usuario: { id: usuario.id, nome: usuario.nome }, mensagens: [] };
+      m.conversas.push(conversa);
+    }
+    conversa.mensagens.push(mensagem);
+  });
+}
+
+// Conversa do usuário com a empresa sobre um local (null se ainda não existe)
+async function buscarConversaDoLocal(localId) {
+  if (!MOCK) return chamarApi(`/usuarios/me/conversas?local=${encodeURIComponent(localId)}`);
+  const [usuario, todas] = await Promise.all([buscarUsuario(), todasConversas()]);
+  return todas.find((c) => c.localId === Number(localId) && c.usuario.id === usuario.id) || null;
 }
 
 // ---------- Sugestões: questionário (anamnese) x recursos do local ----------
@@ -840,9 +869,11 @@ Object.assign(TELAS, {
     const detalhe = $('#detalhe-local');
     const form = $('#form-mensagem');
     const id = parametro('id');
+    let local;
     try {
       if (!id) throw new Error('Nenhum local escolhido.');
-      const [local, favoritos] = await Promise.all([buscarLocal(id), listarIdsFavoritos()]);
+      let favoritos;
+      [local, favoritos] = await Promise.all([buscarLocal(id), listarIdsFavoritos()]);
       $('[data-modo="local"]').dataset.titulo = local.nome;
       if (location.hash === '#local') document.title = `${local.nome} | SenseWay`;
       detalhe.innerHTML = `
@@ -867,10 +898,26 @@ Object.assign(TELAS, {
       return;
     }
     ligarFavoritos(detalhe, marcarFavorito);
+
+    // Conversa com a empresa: as mensagens enviadas e as respostas aparecem aqui
+    const mostrarConversa = async () => {
+      const conversa = await buscarConversaDoLocal(id);
+      const caixa = $('#conversa-local');
+      caixa.hidden = !conversa;
+      if (!conversa) return;
+      caixa.innerHTML = `<p class="rotulo">Sua conversa com a empresa</p>${conversa.mensagens.map((m) => `
+        <div class="balao ${m.autor === 'usuario' ? 'balao--meu' : ''}">
+          <p class="balao-autor">${m.autor === 'usuario' ? 'Você' : esc(local.nome)}</p>
+          <p>${esc(m.texto)}</p>
+          <p class="balao-hora">${esc(formatarDataCurta(m.dataHora))} · ${esc(formatarHora(m.dataHora))}</p>
+        </div>`).join('')}`;
+    };
+    await mostrarConversa();
     aoEnviar(form, async (dados) => {
       await enviarMensagem(id, dados.mensagem);
       form.reset();
-      mostrarMensagem(form, 'Mensagem enviada! A empresa vai responder pela sua área de mensagens.', 'sucesso');
+      await mostrarConversa();
+      mostrarMensagem(form, 'Mensagem enviada! A resposta da empresa aparece aqui, nesta página.', 'sucesso');
     });
   }
 });
@@ -957,9 +1004,22 @@ async function buscarUsuario() {
   return { ...(await banco()).usuario, ...memoria().usuario };
 }
 
+// Foto do perfil: reduzida para no máximo 256 px antes de guardar
+async function reduzirFoto(arquivo) {
+  validarImagem(arquivo);
+  const imagem = await createImageBitmap(arquivo);
+  const escala = Math.min(1, 256 / Math.max(imagem.width, imagem.height));
+  const tela = document.createElement('canvas');
+  tela.width = Math.round(imagem.width * escala);
+  tela.height = Math.round(imagem.height * escala);
+  tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
+  return tela.toDataURL('image/jpeg', 0.85);
+}
+
 async function atualizarUsuario(dados) {
   exigir(dados.nome, 'Informe o nome.', LIMITES.nome);
   validarEmail(dados.email);
+  validarNascimento(dados.dataNascimento);
   const corpo = { ...dados, tutor: dados.tutor === 'sim' };
   if (!MOCK) return chamarApi('/usuarios/me', { metodo: 'PUT', corpo });
   alterarMemoria((m) => { m.usuario = { ...m.usuario, ...corpo }; });
@@ -1121,6 +1181,22 @@ Object.assign(TELAS, {
         tutor: usuario.tutor ? 'Sim' : 'Não'
       };
       Object.entries(campos).forEach(([campo, valor]) => { $(`[data-campo="${campo}"]`).textContent = valor; });
+
+      // Foto do perfil (no perfil e na prévia da edição)
+      if (usuario.foto) {
+        ['#perfil-avatar', '#previa-avatar'].forEach((alvo) => {
+          const img = document.createElement('img');
+          img.src = usuario.foto;
+          img.alt = 'Sua foto';
+          $(alvo).replaceChildren(img);
+        });
+      }
+
+      // Questionário: mostra se já foi respondido
+      const respondido = usuario.preferencias && Object.keys(usuario.preferencias).length;
+      $('#link-questionario').innerHTML = respondido
+        ? 'Questionário respondido<br>Rever respostas'
+        : 'Faça seu cadastro personalizado<br>Clique aqui!';
       const tutelados = usuario.tutelados || [];
       $('#cartao-tutelados').hidden = tutelados.length === 0;
       $('#lista-tutelados').innerHTML = tutelados.map((t) => `
@@ -1155,7 +1231,8 @@ Object.assign(TELAS, {
       img.alt = 'Prévia da nova foto';
       $('#previa-avatar').replaceChildren(img);
     });
-    aoEnviar(formEditar, async ({ foto, ...perfil }) => { // a foto vai por FormData na integração
+    aoEnviar(formEditar, async ({ foto, ...perfil }) => {
+      if (foto?.size) perfil.foto = await reduzirFoto(foto); // sem foto nova, mantém a atual
       await atualizarUsuario(perfil);
       await carregar();
       location.hash = 'perfil';
@@ -1205,7 +1282,7 @@ async function loginEmpresa(email, senha) {
 }
 
 async function cadastrarEmpresa({ aceiteTermos, ...dados }) {
-  exigir(dados.nome, 'Informe o nome do local.', LIMITES.nome);
+  exigir(dados.nome, 'Informe o nome da empresa.', LIMITES.nome);
   validarEmail(dados.email);
   validarSenha(dados.senha);
   const consentimento = await registroDeAceite(aceiteTermos);
@@ -1424,10 +1501,21 @@ Object.assign(TELAS, {
 // 10. MENSAGENS: conversas com os usuários e respostas da empresa
 // =============================================================
 
+// Modo de teste: conversas do banco + as abertas nesta aba, já com as respostas da empresa
+async function todasConversas() {
+  const { conversas: novas = [], respostas = {} } = memoria();
+  return [...(await banco()).conversas, ...novas]
+    .map((c) => ({ ...c, mensagens: [...c.mensagens, ...(respostas[c.id] || [])] }));
+}
+
+// Só as conversas sobre os locais desta empresa, da mais recente para a mais antiga
 async function listarConversas() {
   if (!MOCK) return chamarApi('/empresas/me/conversas');
-  const respostas = memoria().respostas || {};
-  return (await banco()).conversas.map((c) => ({ ...c, mensagens: [...c.mensagens, ...(respostas[c.id] || [])] }));
+  const [todas, locais] = await Promise.all([todasConversas(), listarLocaisDaEmpresa()]);
+  const meus = locais.map((l) => l.id);
+  return todas
+    .filter((c) => meus.includes(c.localId))
+    .sort((a, b) => b.mensagens.at(-1).dataHora.localeCompare(a.mensagens.at(-1).dataHora));
 }
 
 async function responderConversa(conversaId, texto) {
@@ -1553,7 +1641,6 @@ function aplicarTema(tema) {
   document.documentElement.dataset.tema = tema;
   document.querySelectorAll('[data-alternar-tema]').forEach((botao) => {
     botao.textContent = tema === 'escuro' ? 'Modo claro' : 'Modo escuro';
-    botao.setAttribute('aria-pressed', String(tema === 'escuro'));
   });
 }
 

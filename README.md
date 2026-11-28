@@ -158,10 +158,10 @@ Nenhuma senha é guardada. Fotos dos locais vão em `img/locais/` (crie a pasta)
   - Tipo de local que mais frequenta, pela categoria do local: soma 2; ambiente que costuma evitar, quando cita o tipo do local: tira 2.
   - Filas, cheiros fortes e "Outra" ainda não têm recurso correspondente.
 - **Detalhe do local:** foto, descrição, categoria, cidade, recursos de acessibilidade e botão "Avaliar este local".
-- **Mensagem para a empresa:** enviada a partir da página do local.
+- **Mensagem para a empresa:** enviada a partir da página do local. A conversa e as respostas da empresa aparecem na mesma página, e a mensagem chega na caixa de mensagens da empresa.
 - **Favoritos:** coração em cada local, com pulso ao marcar, e lista própria com "Ver local" e "Remover".
 - **Avaliações:** formulário com local, experiência, "local acessível?", "muitos ruídos?" e nota de 1 a 5 estrelas. A lista mostra as avaliações enviadas.
-- **Perfil:** mostra os dados e permite editar dados e foto, com prévia.
+- **Perfil:** mostra os dados e permite editar dados e foto (reduzida para 256 px), com prévia. Mostra se o questionário já foi respondido.
 - **Tutelados:** adicionar e responder as preferências de cada um.
 - **Questionário:** nome, diagnóstico formal, faixa etária, se sai acompanhada, locomoção, recursos de acessibilidade, ambientes que evita, locais que frequenta e fatores de desconforto. Uma pergunta por vez, com barra de progresso, botões "Anterior" e "Próximo", e cada resposta conferida antes de avançar. Vale para o usuário e para cada tutelado, e as respostas já salvas aparecem marcadas.
 - **Privacidade e dados:** mostra a versão e a data do termo aceito, com o botão "Revogar consentimento e excluir conta".
@@ -266,3 +266,4 @@ Cada entrega vai para a `main` em um commit com a mensagem `senseWay-front-end-a
 | 1.9.3 | Sugestões de locais pelo questionário: cruza a anamnese do usuário ou do tutelado com os recursos dos locais e ordena pela compatibilidade; recursos do local seguem o questionário da empresa e já vêm marcados com as respostas dela |
 | 1.9.4 | JavaScript num arquivo só: o modo escuro e as animações da página inicial entram no `app.js` (16 → 14 arquivos) |
 | 1.9.5 | Menos JavaScript: animações da página inicial só com CSS, caixa "Caso sim" aberta pelo CSS, confirmação de exclusão de conta com popover do HTML e limites de tamanho dos campos direto no HTML |
+| 1.9.6 | Revisão de uso: mensagens do usuário chegam à empresa e a resposta aparece na página do local; empresa vê só as conversas dos próprios locais; foto do perfil passa a ser salva; prévia de foto do local não quebra mais; data de nascimento no futuro é recusada; empresa que troca a senha volta para o login da empresa; perfil mostra se o questionário foi respondido |

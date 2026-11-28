@@ -65,8 +65,10 @@
                         </div>
                         <p class="mensagem-form" data-mensagem role="status"></p>
                         <button type="submit" class="btn btn--primario btn--bloco"><span data-icone="envelope"></span> Enviar mensagem</button>
-                        <p class="texto-pequeno">A mensagem será enviada para a equipe responsável pelo local e você poderá acompanhar a resposta na sua área de mensagens.</p>
+                        <p class="texto-pequeno">A mensagem vai para a equipe responsável pelo local. A conversa e as respostas aparecem logo abaixo.</p>
                     </form>
+                    <!-- Conversa com a empresa (montada pelo js/app.js) -->
+                    <div id="conversa-local" class="conversa-local" aria-live="polite" hidden></div>
                 </aside>
             </div>
         </div>

@@ -1820,7 +1820,23 @@ input[type='checkbox'] {
   align-self: flex-start;
 }
 
-.balao--empresa {
+/* Conversa com a empresa na página do local */
+.conversa-local {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.conversa-local .balao {
+  max-width: 90%;
+}
+
+/* Balão de quem está lendo: empresa na caixa de mensagens, usuário na página do local */
+.balao--empresa,
+.balao--meu {
   align-self: flex-end;
   background-color: var(--cor-primaria);
   color: #ffffff;
@@ -1833,7 +1849,8 @@ input[type='checkbox'] {
   margin-bottom: 4px;
 }
 
-.balao--empresa .balao-autor {
+.balao--empresa .balao-autor,
+.balao--meu .balao-autor {
   color: #e9e2fb;
 }
 
